@@ -649,6 +649,7 @@ section button {
     margin-top: 2px;
 }
 .product > div > div > p.description,
+.product > div > div > p.disclaimer-note,
 .product > div > div > span.list,
 .product > div > div > .product__rating {
     margin-top: var(--margin);
@@ -708,11 +709,15 @@ section button {
     text-decoration: none;
     position: relative;
 }
-.product > div > div > .description {
+.product > div > div > .description,
+.product > div > div > .disclaimer-note {
     margin: 0;
     font-size: calc(var(--fontsize) - 1px);
     color: var(--text-muted);
     line-height: 1.5;
+}
+.product > div > div > .disclaimer-note {
+    color: var(--disclaimer);
 }
 
 .product .columns {

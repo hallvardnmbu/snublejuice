@@ -1030,8 +1030,6 @@ aside .history .line path {
 
 section.landing {
     gap: var(--gap-lp);
-    container-type: inline-size;
-    container-name: landing;
     cursor: default;
 }
 
@@ -1054,42 +1052,152 @@ section.landing {
     width: 100%;
     max-width: var(--layout-width);
 }
-.landing > div:not(.hero, .routes) {
-    /* Align help text with the text inside the route cards. */
-    padding: 0 calc(var(--padding-lg) + var(--border-size));
-    box-sizing: border-box;
-}
 .landing p {
     color: var(--text-muted);
     font-size: calc(var(--fontsize) - 1px);
     line-height: 1.5;
     word-wrap: break-word;
 }
-.landing h3,
-.landing h4 {
+.landing h3 {
     margin: 0 0 var(--margin);
     font-weight: 600;
 }
 .landing img {
     max-width: calc(2 * var(--image));
-    margin: var(--gap-lp-md) 0;
+    margin: var(--gap-lp-md) auto;
 }
 
 .routes {
-    display: grid;
-    gap: var(--gap-lp);
-    margin-bottom: var(--gap-lp-md);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5rem 7rem;
+    padding: 2.5rem 0;
 }
-@container landing (min-width: 44rem) {
+@media (max-width: 600px) {
     .routes {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--gap-lp-md);
+        flex-direction: column;
     }
 }
+.routes a,
+.routes a:visited {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.05rem, 3.5vw, 1.25rem);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--text);
+    border: 2px solid var(--positive);
+    background-color: var(--foreground);
+    background-size: 300% 300%;
+    background-position: 50% 42%;
+    background-repeat: no-repeat;
+    transition: background-position 0.6s ease;
+    cursor: pointer;
+}
 
-.routes .card {
-    padding: var(--padding-lg);
-    width: auto;
+/* Vinmonopolet: 60-degree tilted bottle */
+.routes a:first-child {
+    writing-mode: vertical-rl;
+    min-height: 9rem;
+    padding: 1.5rem 0.9rem 1.25rem;
+    border-radius: 1.1rem 1.1rem 0.5rem 0.5rem;
+    background-image: linear-gradient(
+        210deg,
+        transparent 50%,
+        color-mix(in srgb, var(--disclaimer) 30%, transparent) calc(50% + 1px)
+    );
+    transform: rotate(-30deg);
+}
+.routes a:first-child::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1.2rem;
+    height: 1.1rem;
+    padding-bottom: 1px;
+    background: var(--foreground);
+    border: 2px solid var(--positive);
+    border-bottom: none;
+    border-radius: 3px 3px 0 0;
+}
+
+/* Tax-free: airplane with bottle head + swept wings */
+.routes a:last-child {
+    width: 6.4em;
+    height: 2.25em;
+    border-radius: 0.5rem 1.1rem 1.1rem 0.5rem;
+    background-image: linear-gradient(
+        190deg,
+        transparent 50%,
+        color-mix(in srgb, var(--disclaimer) 30%, transparent) calc(50% + 1px)
+    );
+    transform: rotate(-10deg);
+}
+.routes a:last-child::before {
+    content: "";
+    position: absolute;
+    left: calc(100% - 1px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.9em;
+    height: 0.96em;
+    padding-left: 1px;
+    background-color: var(--foreground);
+    background-image: linear-gradient(
+        190deg,
+        transparent 50%,
+        color-mix(in srgb, var(--disclaimer) 30%, transparent) calc(50% + 1px)
+    );
+    background-size: 300% 300%;
+    background-position: 50% 0%;
+    background-repeat: no-repeat;
+    transition: background-position 0.6s ease;
+    border: 2px solid var(--positive);
+    border-left: none;
+    border-radius: 0 3px 3px 0;
+}
+.routes a:last-child::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 42%;
+    transform: translateX(-50%) skewX(25deg);
+    width: 1.3rem;
+    height: 1.45rem;
+    padding-bottom: 1px;
+    background: var(--foreground);
+    border: 2px solid var(--positive);
+    border-bottom: none;
+    border-radius: 0.25rem 0.25rem 0 0;
+}
+.routes a:last-child span::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 42%;
+    transform: translateX(-50%) skewX(-25deg);
+    width: 1.3rem;
+    height: 1.45rem;
+    padding-top: 1px;
+    background: color-mix(in srgb, var(--disclaimer) 30%, var(--foreground));
+    border: 2px solid var(--positive);
+    border-top: none;
+    border-radius: 0 0 0.25rem 0.25rem;
+}
+
+.routes a:first-child:hover,
+.routes a:last-child:hover {
+    background-position: 50% 65%;
+    cursor: pointer;
+}
+.routes a:last-child:hover::before {
+    background-position: 50% 51.7%;
 }
 
 .skeleton img {

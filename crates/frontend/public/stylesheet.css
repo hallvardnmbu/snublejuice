@@ -97,9 +97,15 @@ footer {
 }
 footer {
     flex-direction: row;
+    flex-wrap: wrap-reverse;
+    align-items: center;
     gap: var(--padding);
     justify-content: space-between;
     margin-top: auto;
+}
+footer .source {
+    color: var(--text-faint);
+    font-size: var(--fontsize-code);
 }
 
 #menu,
@@ -955,6 +961,11 @@ aside .history .line path {
         justify-content: center;
         flex-wrap: wrap-reverse;
         align-content: center;
+    }
+    footer .source {
+        flex-basis: 100%;
+        text-align: center;
+        order: 3;
     }
     menu div:nth-child(2) {
         display: none;

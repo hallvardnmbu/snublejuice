@@ -30,10 +30,13 @@
                 <a href="{{ item.taxfree.url if taxfree else item.url }}" target="_blank">{{ item.name }}</a>
             </h2>
 
+            {% if large_price_change %}
+            <p class="disclaimer-note">Hmm. Tror vi på denne? Sjekk prishistorikken under!</p>
+            {% endif %}
+
             {% if item.description %}
             <p class="description">{{ item.description }}</p>
             {% endif %}
-
 
             {% if nearby_stores %}
             <span class="list">
@@ -88,10 +91,6 @@
                 </a>
                 {% endif %}
             </span>
-            {% endif %}
-
-            {% if large_price_change %}
-            <p class="disclaimer-note">Hmm. Tror vi på denne? Sjekk prishistorikken under!</p>
             {% endif %}
 
             <div class="columns">

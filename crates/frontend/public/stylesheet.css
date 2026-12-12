@@ -1010,7 +1010,7 @@ aside .history .line path {
         cursor: default;
     }
 
-    button:hover:not(:disabled, button.changed) {
+    button:hover:not(:disabled, button.changed, button.favourite-toggle) {
         background: var(--text);
         border-color: var(--text);
         color: var(--foreground);

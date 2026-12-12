@@ -14,7 +14,7 @@ use time::Duration as TimeDuration;
 
 use authentication::middle::MaybeAuthenticate;
 use shared::{
-    flash::take_flash,
+    flash::{is_production, take_flash},
     models::{Product, User},
     query::Parameters,
     state::AppState,
@@ -315,10 +315,6 @@ pub async fn favourites_site(
     render_site_page(state, subdomain, headers, jar, user, true)
         .await
         .into_response()
-}
-
-fn is_production() -> bool {
-    std::env::var("ENVIRONMENT").is_ok_and(|e| e == "production")
 }
 
 pub async fn fetch_products(

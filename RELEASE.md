@@ -77,7 +77,7 @@ server {
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
     location / {
-        proxy_pass http://localhost:3000;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -114,7 +114,9 @@ WorkingDirectory=/home/snuble
 
 Environment=ENVIRONMENT=production
 Environment=COOKIE_DOMAIN=.snublejuice.no
+Environment=BIND_ADDR=127.0.0.1
 Environment=PORT=3000
+Environment=TRUSTED_PROXY_IP=127.0.0.1
 
 Environment=MONGODB=...
 Environment=IMAGE_DIR=...

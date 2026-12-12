@@ -19,7 +19,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .merge(api::router())
         .with_state(state);
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], _PORT));
+    let addr: SocketAddr = std::env::var("BIND_ADDR")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or_else(|| SocketAddr::from(([127, 0, 0, 1], _PORT)));
 
     println!("http://snublejuice.localhost:{}", _PORT);
     println!("http://vinmonopolet.snublejuice.localhost:{}", _PORT);

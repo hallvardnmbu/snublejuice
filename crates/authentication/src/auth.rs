@@ -4,8 +4,11 @@ use axum::{
     http::HeaderMap,
     response::{IntoResponse, Redirect},
 };
-use axum_extra::extract::cookie::CookieJar;
-use mongodb::bson::DateTime;
+use axum_extra::extract::cookie::{Cookie, CookieJar};
+use mongodb::{
+    Database,
+    bson::{DateTime, oid::ObjectId},
+};
 use std::time::{Duration, SystemTime};
 use time::Duration as TimeDuration;
 use uuid::Uuid;
@@ -42,19 +45,7 @@ pub async fn login(
 
     users::delete_sessions_for_user(&state.db, &user.user_id).await?;
 
-    let session_id = Uuid::new_v4().to_string();
-
-    let expires_after =
-        DateTime::from_system_time(SystemTime::now() + Duration::from_secs(ONE_MONTH));
-    let session = Session {
-        user_id: user.user_id,
-        username: user.username,
-        session_id: session_id.clone(),
-        expires_after,
-    };
-    users::store_session(&state.db, session).await?;
-
-    let cookie = session_cookie(session_id, TimeDuration::seconds(ONE_MONTH as i64));
+    let cookie = create_session(&state.db, user.user_id, user.username).await?;
 
     Ok((jar.add(cookie), Redirect::to(&back)))
 }
@@ -105,20 +96,32 @@ pub async fn signup(
         Err(err) => return Err(err),
     }
 
+    let cookie = create_session(&state.db, user_id, new_user.username).await?;
+
+    Ok((jar.add(cookie), Redirect::to(&back)))
+}
+
+/// Creates and stores a new session for the user, returning its cookie.
+pub async fn create_session(
+    db: &Database,
+    user_id: ObjectId,
+    username: String,
+) -> Result<Cookie<'static>, AppError> {
     let session_id = Uuid::new_v4().to_string();
     let expires_after =
         DateTime::from_system_time(SystemTime::now() + Duration::from_secs(ONE_MONTH));
     let session = Session {
         user_id,
-        username: new_user.username.clone(),
+        username,
         session_id: session_id.clone(),
         expires_after,
     };
-    users::store_session(&state.db, session).await?;
+    users::store_session(db, session).await?;
 
-    let cookie = session_cookie(session_id, TimeDuration::seconds(ONE_MONTH as i64));
-
-    Ok((jar.add(cookie), Redirect::to(&back)))
+    Ok(session_cookie(
+        session_id,
+        TimeDuration::seconds(ONE_MONTH as i64),
+    ))
 }
 
 fn validate_signup(username: &str, password: &str, email: &str) -> Result<(), AppError> {
@@ -127,10 +130,7 @@ fn validate_signup(username: &str, password: &str, email: &str) -> Result<(), Ap
     if !(3..=32).contains(&username.chars().count()) {
         return Err(invalid("Brukernavnet må være mellom 3 og 32 tegn."));
     }
-    // Minimum 4 characters, and at most 72 bytes (bcrypt's input limit).
-    if password.chars().count() < 4 || password.len() > 72 {
-        return Err(invalid("Passordet må være mellom 4 og 72 tegn."));
-    }
+    middle::validate_password(password)?;
     if email.len() > 254 || !email.contains('@') {
         return Err(invalid("Ugyldig e-postadresse."));
     }

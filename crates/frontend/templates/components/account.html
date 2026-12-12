@@ -39,6 +39,7 @@
 {% if user %}
     <menu id="profile" class="hidden">
         <button onclick="toggleView('notifyUserForm')">Varslinger</button>
+        <button onclick="toggleView('passwordUserForm')">Endre passord</button>
         <button onclick="toggleView('deleteUserForm')">Slett meg</button>
 
         <form action="/account/logout" method="post">
@@ -99,6 +100,24 @@
         </div>
     </form>
 
+    <form id="passwordUserForm" class="hidden" action="/account/password" method="post">
+        <div class="card inset">
+            {% call adv_field("Nåværende") %}
+                <input type="password" name="current_password" minlength="4" maxlength="72" required>
+            {% endcall %}
+
+            {% call adv_field("Nytt") %}
+                <input type="password" name="new_password" minlength="4" maxlength="72" required>
+            {% endcall %}
+
+            {% call adv_field("En gang til!") %}
+                <input type="password" name="confirm_password" minlength="4" maxlength="72" required>
+            {% endcall %}
+
+            <button type="submit">Lagre</button>
+        </div>
+    </form>
+
     <form id="deleteUserForm" class="hidden" action="/account/delete" method="post">
         <div class="card inset">
             {% call adv_field("Brukernavn") %}
@@ -126,7 +145,7 @@
     function toggleView(modal) {
         for (const id of [
             "profile", "loginForm", "registerForm",
-            "notifyUserForm", "deleteUserForm"
+            "notifyUserForm", "passwordUserForm", "deleteUserForm"
         ]) {
             if (id !== modal) {
                 document.getElementById(id)?.classList.add("hidden");

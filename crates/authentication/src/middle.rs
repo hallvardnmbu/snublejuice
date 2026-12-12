@@ -76,6 +76,16 @@ pub fn hash_password(password: &str) -> Result<String, bcrypt::BcryptError> {
     hash(password, DEFAULT_COST)
 }
 
+/// Validates password length (4+ characters, and at most 72 bytes for bcrypt).
+pub fn validate_password(password: &str) -> Result<(), AppError> {
+    if password.chars().count() < 4 || password.len() > 72 {
+        return Err(AppError::BadRequest(
+            "Passordet må være mellom 4 og 72 tegn.".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 pub struct MaybeAuthenticate(pub Option<User>);
 
 impl<S> FromRequestParts<S> for MaybeAuthenticate

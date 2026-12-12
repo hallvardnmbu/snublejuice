@@ -111,6 +111,27 @@ pub async fn notification(db: &Database, user_id: &ObjectId, notify: bool) -> Re
     Ok(())
 }
 
+pub async fn update_password(
+    db: &Database,
+    user_id: &ObjectId,
+    hashed_password: &str,
+) -> Result<(), AppError> {
+    let collection = db.collection::<User>("users");
+
+    let result = collection
+        .update_one(
+            doc! { "_id": user_id },
+            doc! { "$set": { "password": hashed_password } },
+        )
+        .await?;
+
+    if result.matched_count == 0 {
+        return Err(AppError::NotFound);
+    }
+
+    Ok(())
+}
+
 pub async fn logout(db: &Database, session_id: &str) -> Result<(), AppError> {
     let collection = db.collection::<Session>("sessions");
 

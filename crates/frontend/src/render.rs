@@ -509,6 +509,7 @@ mod tests {
         assert!(products.contains(">Frankrike</label>"));
         assert!(products.contains(">Storfe</label>"));
         assert!(!products.contains("landing"));
+        assert!(!products.contains(r#"id="passwordUserForm""#));
 
         let user = User {
             user_id: mongodb::bson::oid::ObjectId::new(),
@@ -536,6 +537,7 @@ mod tests {
         assert!(fav_products.contains("window.location.href='&#x2f;'"));
         assert!(fav_products.contains("Alle produkter"));
         assert!(fav_products.contains("Flash melding"));
+        assert!(fav_products.contains(r#"action="/account/password""#));
         assert!(!fav_products.contains(r#"id="toggleNearby""#));
         assert!(!fav_products.contains("Butikk eller by"));
     }

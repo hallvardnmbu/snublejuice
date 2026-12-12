@@ -3,7 +3,7 @@ pub mod middle;
 
 use std::{
     net::{IpAddr, SocketAddr},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 use axum::{Router, extract::ConnectInfo, http::Request, middleware, routing::post};
@@ -12,14 +12,19 @@ use tower_governor::{
     GovernorError, GovernorLayer, governor::GovernorConfigBuilder, key_extractor::KeyExtractor,
 };
 
+fn trusted_proxy_ip() -> Option<IpAddr> {
+    static TRUSTED_PROXY: OnceLock<Option<IpAddr>> = OnceLock::new();
+    *TRUSTED_PROXY.get_or_init(|| match std::env::var("TRUSTED_PROXY_IP") {
+        Ok(val) if !val.is_empty() => Some(
+            val.parse::<IpAddr>()
+                .unwrap_or_else(|e| panic!("Invalid TRUSTED_PROXY_IP '{val}': {e}")),
+        ),
+        _ => None,
+    })
+}
+
 fn is_trusted_proxy(ip: IpAddr) -> bool {
-    if ip.is_loopback() {
-        return true;
-    }
-    std::env::var("TRUSTED_PROXY_IP")
-        .ok()
-        .and_then(|s| s.parse::<IpAddr>().ok())
-        .is_some_and(|trusted| trusted == ip)
+    ip.is_loopback() || trusted_proxy_ip().is_some_and(|trusted| trusted == ip)
 }
 
 /// Keys on `X-Real-IP` only when the peer is a trusted proxy (loopback or `TRUSTED_PROXY_IP`),
@@ -52,6 +57,8 @@ impl KeyExtractor for RealIpKeyExtractor {
 }
 
 pub fn router() -> Router<AppState> {
+    let _ = trusted_proxy_ip();
+
     let governor_conf = Arc::new(
         GovernorConfigBuilder::default()
             .per_second(2)

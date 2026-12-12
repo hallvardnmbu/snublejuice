@@ -105,7 +105,7 @@ footer {
 }
 footer .source {
     color: var(--text-faint);
-    font-size: var(--fontsize-code);
+    font-size: var(--fontsize-label);
 }
 
 #menu,
@@ -969,9 +969,7 @@ aside .history .line path {
         align-content: center;
     }
     footer .source {
-        flex-basis: 100%;
-        text-align: center;
-        order: 3;
+        font-size: var(--fontsize-tag);
     }
     menu div:nth-child(2) {
         display: none;

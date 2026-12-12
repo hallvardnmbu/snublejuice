@@ -5,8 +5,8 @@ message=message %} {% include "components/account.html" %} {% endwith %} {% endb
     {% if not user %}
     <div class="hero">
         <h3>
-            Logg inn {% if action == "delete" %} for å slette brukeren din. {% elif action == "reminder" %} for å endre
-            varslinger. {% else %} for å endre passordet ditt. {% endif %}
+            Logg inn for å {% if action == "delete" %} slette brukeren din. {% elif action == "reminder" %} endre
+            varslinger. {% else %} endre passordet ditt. {% endif %}
         </h3>
     </div>
 

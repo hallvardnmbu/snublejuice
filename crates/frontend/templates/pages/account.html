@@ -1,0 +1,30 @@
+{% extends "layouts/base.html" %} {% from "components/macros.html" import login_form, password_form, notify_form,
+delete_form %} {% block header %} {% with user=user, landing=true, account_page=true, landing_url=landing_url,
+message=message %} {% include "components/account.html" %} {% endwith %} {% endblock %} {% block main %}
+<section class="landing">
+    {% if not user %}
+    <div class="hero">
+        <h3>
+            Logg inn {% if action == "delete" %} for å slette brukeren din. {% elif action == "reminder" %} for å endre
+            varslinger. {% else %} for å endre passordet ditt. {% endif %}
+        </h3>
+    </div>
+
+    {{ login_form() }} {% elif action == "delete" %}
+    <div class="hero">
+        <h3>Slett bruker</h3>
+    </div>
+
+    {{ delete_form(user) }} {% elif action == "reminder" %}
+    <div class="hero">
+        <h3>Varslinger</h3>
+    </div>
+
+    {{ notify_form(user) }} {% else %}
+    <div class="hero">
+        <h3>Endre passord</h3>
+    </div>
+
+    {{ password_form() }} {% endif %}
+</section>
+{% endblock %} {% block footer %} {% include "components/footer.html" %} {% endblock %}

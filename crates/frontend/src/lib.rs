@@ -20,6 +20,10 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(render::site))
         .route("/favourites", get(render::favourites_site))
+        .route("/.well-known/change-password", get(render::change_password_well_known))
+        .route("/account/password", get(render::change_password_page))
+        .route("/account/delete", get(render::delete_account_page))
+        .route("/account/reminder", get(render::reminder_page))
         .merge(protected_post)
         .nest_service("/public", ServeEmbed::<Assets>::new())
 }

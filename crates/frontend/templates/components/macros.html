@@ -30,3 +30,76 @@
     </div>
 </details>
 {% endmacro %}
+
+{% macro login_form(id="", class="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/login" method="post">
+    <div class="card inset">
+        {% call adv_field("Brukernavn") %}
+            <input type="text" name="username" minlength="3" autocomplete="username" required>
+        {% endcall %}
+
+        {% call adv_field("Passord") %}
+            <input type="password" name="password" minlength="4" autocomplete="current-password" required>
+        {% endcall %}
+
+        <button type="submit">Logg inn</button>
+    </div>
+</form>
+{% endmacro %}
+
+{% macro password_form(id="", class="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/password" method="post">
+    <div class="card inset">
+        {% call adv_field("Nåværende") %}
+            <input type="password" name="current_password" minlength="4" maxlength="72" autocomplete="current-password" required>
+        {% endcall %}
+
+        {% call adv_field("Nytt") %}
+            <input type="password" name="new_password" minlength="4" maxlength="72" autocomplete="new-password" required>
+        {% endcall %}
+
+        {% call adv_field("En gang til!") %}
+            <input type="password" name="confirm_password" minlength="4" maxlength="72" autocomplete="new-password" required>
+        {% endcall %}
+
+        <button type="submit">Lagre</button>
+    </div>
+</form>
+{% endmacro %}
+
+{% macro notify_form(user, id="", class="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/notification" method="post">
+    <div class="card inset">
+        {% call adv_field("E-post") %}
+            <span>{{ user.email }}</span>
+        {% endcall %}
+
+        {% call adv_field("Månedsvarsel") %}
+            <input type="checkbox" name="notify" value="true"
+                {{ 'checked' if user.notify else '' }}>
+        {% endcall %}
+
+        <button type="submit">Lagre</button>
+    </div>
+</form>
+{% endmacro %}
+
+{% macro delete_form(user, id="", class="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/delete" method="post">
+    <div class="card inset">
+        {% call adv_field("Brukernavn") %}
+            <span>{{ user.username }}</span>
+        {% endcall %}
+
+        {% call adv_field("E-post") %}
+            <span>{{ user.email }}</span>
+        {% endcall %}
+
+        {% call adv_field("Passord") %}
+            <input type="password" name="password" minlength="4" autocomplete="current-password" required>
+        {% endcall %}
+
+        <button type="submit">Slett bruker</button>
+    </div>
+</form>
+{% endmacro %}

@@ -1,7 +1,7 @@
 use axum::{
     Json,
     extract::State,
-    http::HeaderMap,
+    http::{HeaderMap, header::CACHE_CONTROL},
     response::{Html, IntoResponse, Redirect, Response},
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar};
@@ -152,6 +152,25 @@ pub fn render_landing(user: Option<User>, message: Option<String>) -> String {
     tmpl.render(context! { user, message }).unwrap()
 }
 
+pub fn render_account(
+    action: &str,
+    user: Option<User>,
+    landing_url: &str,
+    message: Option<String>,
+) -> String {
+    let tmpl = get_env().get_template("pages/account.html").unwrap();
+    tmpl.render(context! { action, user, landing_url, message })
+        .unwrap()
+}
+
+fn host_landing_url(headers: &HeaderMap) -> String {
+    let host = headers
+        .get("host")
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or("snublejuice.no");
+    landing_url_from_host(host)
+}
+
 pub struct ProductsPageData<'a> {
     pub data: &'a [Product],
     pub is_taxfree: bool,
@@ -222,11 +241,7 @@ async fn render_site_page(
     user: Option<User>,
     favourites: bool,
 ) -> (CookieJar, Html<String>) {
-    let host = headers
-        .get("host")
-        .and_then(|h| h.to_str().ok())
-        .unwrap_or("snublejuice.no");
-    let landing_url = landing_url_from_host(host);
+    let landing_url = host_landing_url(&headers);
 
     let (mut jar, message) = take_flash(jar);
 
@@ -315,6 +330,49 @@ pub async fn favourites_site(
     render_site_page(state, subdomain, headers, jar, user, true)
         .await
         .into_response()
+}
+
+pub async fn change_password_well_known() -> impl IntoResponse {
+    (
+        [(CACHE_CONTROL, "no-store")],
+        Redirect::temporary("/account/password"),
+    )
+}
+
+async fn account_page(
+    action: &str,
+    headers: HeaderMap,
+    jar: CookieJar,
+    user: Option<User>,
+) -> impl IntoResponse {
+    let landing_url = host_landing_url(&headers);
+    let (jar, message) = take_flash(jar);
+    let html = render_account(action, user, &landing_url, message);
+    (jar, [(CACHE_CONTROL, "no-store")], Html(html))
+}
+
+pub async fn change_password_page(
+    headers: HeaderMap,
+    jar: CookieJar,
+    MaybeAuthenticate(user): MaybeAuthenticate,
+) -> impl IntoResponse {
+    account_page("password", headers, jar, user).await
+}
+
+pub async fn delete_account_page(
+    headers: HeaderMap,
+    jar: CookieJar,
+    MaybeAuthenticate(user): MaybeAuthenticate,
+) -> impl IntoResponse {
+    account_page("delete", headers, jar, user).await
+}
+
+pub async fn reminder_page(
+    headers: HeaderMap,
+    jar: CookieJar,
+    MaybeAuthenticate(user): MaybeAuthenticate,
+) -> impl IntoResponse {
+    account_page("reminder", headers, jar, user).await
 }
 
 pub async fn fetch_products(
@@ -534,7 +592,7 @@ mod tests {
             countries: &countries,
             pairs: &pairs,
         });
-        assert!(fav_products.contains("window.location.href='&#x2f;'"));
+        assert!(fav_products.contains(r#"data-href="&#x2f;""#));
         assert!(fav_products.contains("Alle produkter"));
         assert!(fav_products.contains("Flash melding"));
         assert!(fav_products.contains(r#"action="/account/password""#));
@@ -596,5 +654,46 @@ mod tests {
             assert_eq!(html.contains(r#"class="disclaimer""#), expected);
             assert_eq!(html.contains(r#"class="disclaimer-note""#), expected);
         }
+    }
+
+    #[tokio::test]
+    async fn account_pages_and_well_known_redirect() {
+        let user = User {
+            user_id: mongodb::bson::oid::ObjectId::new(),
+            username: "alice".to_string(),
+            password: "hash".to_string(),
+            email: "alice@example.com".to_string(),
+            favourites: vec![],
+            notify: true,
+        };
+        for (action, expected_form) in [
+            ("password", r#"action="/account/password""#),
+            ("delete", r#"action="/account/delete""#),
+            ("reminder", r#"action="/account/notification""#),
+        ] {
+            let out = render_account(action, None, "https://snublejuice.no", None);
+            assert!(out.contains(r#"action="/account/login""#));
+            let signed_in =
+                render_account(action, Some(user.clone()), "https://snublejuice.no", None);
+            assert!(signed_in.contains(expected_form));
+        }
+
+        let res = change_password_well_known().await.into_response();
+        assert_eq!(res.status(), axum::http::StatusCode::TEMPORARY_REDIRECT);
+        assert_eq!(
+            res.headers().get(axum::http::header::LOCATION).unwrap(),
+            "/account/password"
+        );
+        assert_eq!(res.headers().get(CACHE_CONTROL).unwrap(), "no-store");
+
+        let page_res = change_password_page(
+            HeaderMap::new(),
+            CookieJar::new(),
+            MaybeAuthenticate(Some(user)),
+        )
+        .await
+        .into_response();
+        assert_eq!(page_res.status(), axum::http::StatusCode::OK);
+        assert_eq!(page_res.headers().get(CACHE_CONTROL).unwrap(), "no-store");
     }
 }

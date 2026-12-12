@@ -8,10 +8,15 @@ pub fn cookie_domain() -> String {
     std::env::var("COOKIE_DOMAIN").unwrap_or_else(|_| "snublejuice.localhost".to_string())
 }
 
+pub fn is_production() -> bool {
+    std::env::var("ENVIRONMENT").is_ok_and(|e| e == "production")
+}
+
 pub fn set_flash(jar: CookieJar, message: &str) -> CookieJar {
     let cookie = Cookie::build((FLASH_COOKIE, message.to_string()))
         .path("/")
         .http_only(true)
+        .secure(is_production())
         .same_site(SameSite::Lax)
         .max_age(TimeDuration::seconds(10))
         .build();
@@ -43,12 +48,16 @@ pub fn clear_session_cookie(jar: CookieJar) -> CookieJar {
     jar.remove(cookie)
 }
 
+fn is_safe_relative_path(path: &str) -> bool {
+    path.starts_with('/') && !path.starts_with("//") && !path.contains('\\')
+}
+
 pub fn referer_path(headers: &HeaderMap) -> String {
     let Some(referer) = headers.get(header::REFERER).and_then(|v| v.to_str().ok()) else {
         return "/".to_string();
     };
 
-    if referer.starts_with('/') && !referer.starts_with("//") {
+    if is_safe_relative_path(referer) {
         return referer.to_string();
     }
 
@@ -58,7 +67,7 @@ pub fn referer_path(headers: &HeaderMap) -> String {
         && let Some(slash_idx) = after_scheme.find('/')
     {
         let path = &after_scheme[slash_idx..];
-        if !path.starts_with("//") {
+        if is_safe_relative_path(path) {
             return path.to_string();
         }
     }
@@ -98,6 +107,15 @@ mod tests {
         headers.insert(
             header::REFERER,
             "https://snublejuice.no".parse().unwrap(),
+        );
+        assert_eq!(referer_path(&headers), "/");
+
+        headers.insert(header::REFERER, "/\\evil.com".parse().unwrap());
+        assert_eq!(referer_path(&headers), "/");
+
+        headers.insert(
+            header::REFERER,
+            "https://snublejuice.no/\\evil.com".parse().unwrap(),
         );
         assert_eq!(referer_path(&headers), "/");
     }

@@ -65,18 +65,23 @@ impl Parameters {
     }
 
     fn get_sort_by(&self, subdomain: &Subdomain) -> String {
-        if let Some(sort) = &self.sort {
-            if subdomain.is_taxfree() && sort != "alcohol" {
-                format!("taxfree.{}", sort)
-            } else if sort == "rating" {
-                "aperitif.points".to_string()
-            } else {
-                sort.clone()
-            }
-        } else if subdomain.is_taxfree() {
-            "taxfree.discount".to_string()
+        let sort = self
+            .sort
+            .as_deref()
+            .filter(|s| {
+                matches!(
+                    *s,
+                    "discount" | "rating" | "price" | "literprice" | "alcoholprice" | "alcohol"
+                )
+            })
+            .unwrap_or("discount");
+
+        if subdomain.is_taxfree() && sort != "alcohol" {
+            format!("taxfree.{sort}")
+        } else if sort == "rating" {
+            "aperitif.points".to_string()
         } else {
-            "discount".to_string()
+            sort.to_string()
         }
     }
 
@@ -521,5 +526,13 @@ mod tests {
         assert!(pipeline[1].contains_key("$sort"));
         assert!(pipeline[2].contains_key("$skip"));
         assert!(pipeline[3].contains_key("$limit"));
+    }
+
+    #[test]
+    fn get_sort_by_rejects_unlisted_fields() {
+        let mut params = empty_params();
+        params.sort = Some("$where".to_string());
+        assert_eq!(params.get_sort_by(&Subdomain::Vinmonopolet), "discount");
+        assert_eq!(params.get_sort_by(&Subdomain::Taxfree), "taxfree.discount");
     }
 }

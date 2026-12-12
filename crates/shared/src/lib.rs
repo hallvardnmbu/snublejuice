@@ -1,3 +1,4 @@
+pub mod csrf;
 pub mod errors;
 pub mod flash;
 pub mod models;

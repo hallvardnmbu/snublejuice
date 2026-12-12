@@ -1,21 +1,25 @@
 pub mod render;
 
 use axum::{
-    Router,
+    Router, middleware,
     routing::{get, post},
 };
 use axum_embed::ServeEmbed;
 use rust_embed::RustEmbed;
-use shared::state::AppState;
+use shared::{csrf::require_same_origin, state::AppState};
 
 #[derive(RustEmbed, Clone)]
 #[folder = "public/"]
 struct Assets;
 
 pub fn router() -> Router<AppState> {
+    let protected_post = Router::new()
+        .route("/data/products", post(render::fetch_products))
+        .layer(middleware::from_fn(require_same_origin));
+
     Router::new()
         .route("/", get(render::site))
         .route("/favourites", get(render::favourites_site))
-        .route("/data/products", post(render::fetch_products))
+        .merge(protected_post)
         .nest_service("/public", ServeEmbed::<Assets>::new())
 }

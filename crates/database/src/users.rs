@@ -124,7 +124,10 @@ pub async fn get_user_by_session_id(db: &Database, session_id: &str) -> Result<S
     let collection = db.collection::<Session>("sessions");
 
     match collection
-        .find_one(doc! { "session_id": session_id })
+        .find_one(doc! {
+            "session_id": session_id,
+            "expiresAfter": { "$gt": DateTime::now() },
+        })
         .await?
     {
         Some(session) => Ok(session),

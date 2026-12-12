@@ -23,24 +23,24 @@ pub fn session_cookie(session_id: String, max_age: TimeDuration) -> Cookie<'stat
         .build()
 }
 
-pub fn set_flash(jar: CookieJar, message: &str) -> CookieJar {
-    let cookie = Cookie::build((FLASH_COOKIE, message.to_string()))
+fn flash_cookie(message: String, max_age: TimeDuration) -> Cookie<'static> {
+    Cookie::build((FLASH_COOKIE, message))
         .path("/")
         .http_only(true)
+        .secure(is_production())
         .same_site(SameSite::Lax)
-        .max_age(TimeDuration::seconds(10))
-        .build();
-    jar.add(cookie)
+        .max_age(max_age)
+        .build()
+}
+
+pub fn set_flash(jar: CookieJar, message: &str) -> CookieJar {
+    jar.add(flash_cookie(message.to_string(), TimeDuration::seconds(10)))
 }
 
 pub fn take_flash(jar: CookieJar) -> (CookieJar, Option<String>) {
     if let Some(cookie) = jar.get(FLASH_COOKIE) {
         let message = cookie.value().to_string();
-        let removal = Cookie::build((FLASH_COOKIE, ""))
-            .path("/")
-            .max_age(TimeDuration::ZERO)
-            .build();
-        (jar.remove(removal), Some(message))
+        (jar.remove(flash_cookie(String::new(), TimeDuration::ZERO)), Some(message))
     } else {
         (jar, None)
     }
@@ -50,12 +50,19 @@ pub fn clear_session_cookie(jar: CookieJar) -> CookieJar {
     jar.remove(session_cookie(String::new(), TimeDuration::ZERO))
 }
 
+fn is_safe_relative_path(path: &str) -> bool {
+    path.starts_with('/')
+        && !path.starts_with("//")
+        && !path.contains('\\')
+        && !path.bytes().any(|b| b.is_ascii_control())
+}
+
 pub fn referer_path(headers: &HeaderMap) -> String {
     let Some(referer) = headers.get(header::REFERER).and_then(|v| v.to_str().ok()) else {
         return "/".to_string();
     };
 
-    if referer.starts_with('/') && !referer.starts_with("//") {
+    if is_safe_relative_path(referer) {
         return referer.to_string();
     }
 
@@ -65,7 +72,7 @@ pub fn referer_path(headers: &HeaderMap) -> String {
         && let Some(slash_idx) = after_scheme.find('/')
     {
         let path = &after_scheme[slash_idx..];
-        if !path.starts_with("//") {
+        if is_safe_relative_path(path) {
             return path.to_string();
         }
     }
@@ -98,14 +105,43 @@ mod tests {
 
         headers.insert(
             header::REFERER,
-            "https://vinmonopolet.snublejuice.no/favourites".parse().unwrap(),
+            "https://vinmonopolet.snublejuice.no/favourites"
+                .parse()
+                .unwrap(),
         );
         assert_eq!(referer_path(&headers), "/favourites");
 
+        headers.insert(header::REFERER, "https://snublejuice.no".parse().unwrap());
+        assert_eq!(referer_path(&headers), "/");
+
+        headers.insert(header::REFERER, "/\\evil.com".parse().unwrap());
+        assert_eq!(referer_path(&headers), "/");
+
         headers.insert(
             header::REFERER,
-            "https://snublejuice.no".parse().unwrap(),
+            "https://snublejuice.no/\\evil.com".parse().unwrap(),
         );
         assert_eq!(referer_path(&headers), "/");
+
+        headers.insert(header::REFERER, "/\t/evil.com".parse().unwrap());
+        assert_eq!(referer_path(&headers), "/");
+
+        headers.insert(
+            header::REFERER,
+            "https://snublejuice.no/\t/evil.com".parse().unwrap(),
+        );
+        assert_eq!(referer_path(&headers), "/");
+    }
+
+    #[test]
+    fn is_safe_relative_path_rejects_unsafe_paths() {
+        assert!(is_safe_relative_path("/"));
+        assert!(is_safe_relative_path("/favourites?page=2"));
+        assert!(!is_safe_relative_path("//evil.com"));
+        assert!(!is_safe_relative_path("/\\evil.com"));
+        assert!(!is_safe_relative_path("/\t/evil.com"));
+        assert!(!is_safe_relative_path("/\r\nevil.com"));
+        assert!(!is_safe_relative_path("/\x7fevil.com"));
+        assert!(!is_safe_relative_path("https://evil.com"));
     }
 }

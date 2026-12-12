@@ -1,4 +1,5 @@
-<span
-    ><b style="position: relative; top: 0.08em">©</b> <a href="https://dilettant.no" target="_blank">Hallvard</a></span
->
+<span><a href="https://dilettant.no" target="_blank">Hallvard</a></span> {% if is_taxfree is defined %}<span
+    class="source"
+    >Kilde: {{ "Vinmonopolet & Tax-free" if is_taxfree else "Vinmonopolet" }}</span
+>{% endif %}
 <span><a href="https://github.com/hallvardnmbu/snublejuice" target="_blank">Kildekode</a></span>

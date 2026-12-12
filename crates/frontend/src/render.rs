@@ -14,7 +14,7 @@ use time::Duration as TimeDuration;
 
 use authentication::middle::MaybeAuthenticate;
 use shared::{
-    flash::take_flash,
+    flash::{is_production, take_flash},
     models::{Product, User},
     query::Parameters,
     state::AppState,
@@ -77,8 +77,40 @@ fn get_env() -> &'static Environment<'static> {
                 Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
             }
         });
+        env.add_filter("large_price_change", |item: Value| -> bool {
+            let num = |k| item.get_attr(k).ok().and_then(|v| f64::try_from(v).ok());
+            let Some(price) = num("price") else {
+                return false;
+            };
+            let prices: Vec<f64> = item
+                .get_attr("prices")
+                .ok()
+                .and_then(|v| v.try_iter().ok())
+                .map(|it| it.filter_map(|p| f64::try_from(p).ok()).collect())
+                .unwrap_or_default();
+            is_large_price_change(price, num("oldprice"), &prices)
+        });
         env
     })
+}
+
+/// Flag price changes > |4000| or extreme swings (low -> high -> low) as suspicious.
+fn is_large_price_change(price: f64, oldprice: Option<f64>, prices: &[f64]) -> bool {
+    let Some(old) = oldprice.filter(|&o| o > 0.0) else {
+        return false;
+    };
+    if (price - old).abs() > 4000.0 {
+        return true;
+    }
+    if price <= 0.0 {
+        return false;
+    }
+    let history = match prices.last() {
+        Some(&last) if (last - price).abs() < 1e-6 => &prices[..prices.len() - 1],
+        _ => prices,
+    };
+    let extreme_swing = old > price * 2.0 || price > old * 2.0;
+    extreme_swing && history.iter().any(|&p| (p - price).abs() <= price * 0.25)
 }
 
 #[derive(Serialize)]
@@ -283,10 +315,6 @@ pub async fn favourites_site(
     render_site_page(state, subdomain, headers, jar, user, true)
         .await
         .into_response()
-}
-
-fn is_production() -> bool {
-    std::env::var("ENVIRONMENT").is_ok_and(|e| e == "production")
 }
 
 pub async fn fetch_products(
@@ -544,5 +572,27 @@ mod tests {
         assert!(tax.contains("<span>%</span>"));
         assert!(tax.contains("strikethrough"));
         assert!(tax.contains("example.com"));
+    }
+
+    #[test]
+    fn large_price_change_renders_disclaimer_and_note() {
+        let parameters = empty_parameters();
+        let cases = [
+            (100.0, 6200.0, vec![], true),
+            (6200.0, 100.0, vec![], true),
+            (100.0, 6100.0, vec![], true),
+            (200.0, 5000.0, vec![200.0, 5000.0, 200.0], true),
+            (5000.0, 200.0, vec![5000.0, 200.0, 5000.0], true),
+            (400.0, 1000.0, vec![1000.0, 1000.0, 400.0], false),
+        ];
+        for (price, old, prices, expected) in cases {
+            let mut p = sample_product();
+            p.price = price;
+            p.oldprice = Some(old);
+            p.prices = prices;
+            let html = render_product_results(&[p], false, None, 1, 1, &parameters, true, None);
+            assert_eq!(html.contains(r#"class="disclaimer""#), expected);
+            assert_eq!(html.contains(r#"class="disclaimer-note""#), expected);
+        }
     }
 }

@@ -1,3 +1,4 @@
+{% set large_price_change = (not taxfree) and (item | large_price_change) %}
 <section
     class="product card"
     id="{{ index }}"
@@ -29,10 +30,13 @@
                 <a href="{{ item.taxfree.url if taxfree else item.url }}" target="_blank">{{ item.name }}</a>
             </h2>
 
+            {% if large_price_change %}
+            <p class="disclaimer-note">Hmm. Tror vi på denne? Sjekk prishistorikken under!</p>
+            {% endif %}
+
             {% if item.description %}
             <p class="description">{{ item.description }}</p>
             {% endif %}
-
 
             {% if nearby_stores %}
             <span class="list">
@@ -142,7 +146,7 @@
         </div>
     </div>
 
-    {% if item.updated == false %}
-    <span class="disclaimer" aria-label="Ikke oppdatert for denne måneden">!</span>
+    {% if item.updated == false or large_price_change %}
+    <span class="disclaimer" aria-label="{{ 'Ikke oppdatert for denne måneden' if item.updated == false else 'Stor prisendring, sjekk prishistorikken' }}">!</span>
     {% endif %} {% with taxfree=taxfree, item=item %} {% include "components/detailed.html" %} {% endwith %}
 </section>

@@ -4,7 +4,7 @@ use axum::{
     http::HeaderMap,
     response::{IntoResponse, Redirect},
 };
-use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
+use axum_extra::extract::cookie::CookieJar;
 use mongodb::bson::DateTime;
 use std::time::{Duration, SystemTime};
 use time::Duration as TimeDuration;
@@ -14,7 +14,7 @@ use crate::middle;
 use database::users;
 use shared::{
     errors::AppError,
-    flash::{cookie_domain, referer_path, set_flash},
+    flash::{referer_path, session_cookie, set_flash},
     models::{ONE_MONTH, Session, User},
     query::{LoginRequest, SignupRequest},
     state::AppState,
@@ -27,7 +27,7 @@ pub async fn login(
     Form(form): Form<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     let back = referer_path(&headers);
-    let user = users::get_user_by_name(&state.db, &form.username).await;
+    let user = users::get_user_by_name(&state.db, form.username.trim()).await;
     let hash = user.as_ref().map_or(middle::dummy_hash(), |u| &u.password);
     let valid = middle::verify_password(&form.password, hash);
     let user: User = match user {
@@ -54,14 +54,7 @@ pub async fn login(
     };
     users::store_session(&state.db, session).await?;
 
-    let cookie = Cookie::build(("session_id", session_id))
-        .path("/")
-        .domain(cookie_domain())
-        .http_only(true)
-        .secure(true)
-        .same_site(SameSite::Lax)
-        .max_age(TimeDuration::seconds(ONE_MONTH as i64))
-        .build();
+    let cookie = session_cookie(session_id, TimeDuration::seconds(ONE_MONTH as i64));
 
     Ok((jar.add(cookie), Redirect::to(&back)))
 }
@@ -123,14 +116,7 @@ pub async fn signup(
     };
     users::store_session(&state.db, session).await?;
 
-    let cookie = Cookie::build(("session_id", session_id))
-        .path("/")
-        .domain(cookie_domain())
-        .http_only(true)
-        .secure(true)
-        .same_site(SameSite::Lax)
-        .max_age(TimeDuration::seconds(ONE_MONTH as i64))
-        .build();
+    let cookie = session_cookie(session_id, TimeDuration::seconds(ONE_MONTH as i64));
 
     Ok((jar.add(cookie), Redirect::to(&back)))
 }

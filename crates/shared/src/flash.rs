@@ -4,12 +4,23 @@ use time::Duration as TimeDuration;
 
 pub const FLASH_COOKIE: &str = "flash";
 
+pub fn is_production() -> bool {
+    std::env::var("ENVIRONMENT").is_ok_and(|e| e == "production")
+}
+
 pub fn cookie_domain() -> String {
     std::env::var("COOKIE_DOMAIN").unwrap_or_else(|_| "snublejuice.localhost".to_string())
 }
 
-pub fn is_production() -> bool {
-    std::env::var("ENVIRONMENT").is_ok_and(|e| e == "production")
+pub fn session_cookie(session_id: String, max_age: TimeDuration) -> Cookie<'static> {
+    Cookie::build(("session_id", session_id))
+        .path("/")
+        .domain(cookie_domain())
+        .http_only(true)
+        .secure(is_production())
+        .same_site(SameSite::Lax)
+        .max_age(max_age)
+        .build()
 }
 
 pub fn set_flash(jar: CookieJar, message: &str) -> CookieJar {
@@ -37,15 +48,7 @@ pub fn take_flash(jar: CookieJar) -> (CookieJar, Option<String>) {
 }
 
 pub fn clear_session_cookie(jar: CookieJar) -> CookieJar {
-    let cookie = Cookie::build(("session_id", ""))
-        .path("/")
-        .domain(cookie_domain())
-        .http_only(true)
-        .secure(true)
-        .same_site(SameSite::Lax)
-        .max_age(TimeDuration::ZERO)
-        .build();
-    jar.remove(cookie)
+    jar.remove(session_cookie(String::new(), TimeDuration::ZERO))
 }
 
 fn is_safe_relative_path(path: &str) -> bool {
@@ -100,14 +103,13 @@ mod tests {
 
         headers.insert(
             header::REFERER,
-            "https://vinmonopolet.snublejuice.no/favourites".parse().unwrap(),
+            "https://vinmonopolet.snublejuice.no/favourites"
+                .parse()
+                .unwrap(),
         );
         assert_eq!(referer_path(&headers), "/favourites");
 
-        headers.insert(
-            header::REFERER,
-            "https://snublejuice.no".parse().unwrap(),
-        );
+        headers.insert(header::REFERER, "https://snublejuice.no".parse().unwrap());
         assert_eq!(referer_path(&headers), "/");
 
         headers.insert(header::REFERER, "/\\evil.com".parse().unwrap());

@@ -26,13 +26,24 @@ impl Subdomain {
     }
 }
 
+const ALLOWED_BASE_DOMAINS: &[&str] = &["snublejuice.no", "snublejus.no", "snublejuice.localhost"];
+const DEFAULT_LANDING_URL: &str = "//snublejuice.no";
+
 pub fn landing_url_from_host(host: &str) -> String {
     let (hostname, port) = host
         .split_once(':')
         .map(|(h, p)| (h, Some(p)))
         .unwrap_or((host, None));
-    let domain = hostname.split('.').skip(1).collect::<Vec<_>>().join(".");
-    match port {
+    let domain = hostname
+        .split('.')
+        .skip(1)
+        .collect::<Vec<_>>()
+        .join(".")
+        .to_ascii_lowercase();
+    if !ALLOWED_BASE_DOMAINS.contains(&domain.as_str()) {
+        return DEFAULT_LANDING_URL.to_string();
+    }
+    match port.filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) {
         Some(p) => format!("//{domain}:{p}"),
         None => format!("//{domain}"),
     }
@@ -83,10 +94,22 @@ mod tests {
             "//snublejuice.no"
         );
         assert_eq!(
+            landing_url_from_host("vinmonopolet.snublejus.no"),
+            "//snublejus.no"
+        );
+        assert_eq!(
             landing_url_from_host("taxfree.snublejuice.localhost:3000"),
             "//snublejuice.localhost:3000"
         );
-        assert_eq!(landing_url_from_host("snublejuice.no"), "//no");
+        assert_eq!(landing_url_from_host("snublejuice.no"), "//snublejuice.no");
+        assert_eq!(
+            landing_url_from_host("vinmonopolet.evil.com"),
+            "//snublejuice.no"
+        );
+        assert_eq!(
+            landing_url_from_host("vinmonopolet.snublejuice.no:1'-alert(1)-'"),
+            "//snublejuice.no"
+        );
     }
 
     #[tokio::test]

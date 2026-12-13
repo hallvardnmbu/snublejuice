@@ -27,26 +27,32 @@ impl Subdomain {
 }
 
 const ALLOWED_BASE_DOMAINS: &[&str] = &["snublejuice.no", "snublejus.no", "snublejuice.localhost"];
-const DEFAULT_LANDING_URL: &str = "//snublejuice.no";
+const DEFAULT_BASE_DOMAIN: &str = "snublejuice.no";
 
-pub fn landing_url_from_host(host: &str) -> String {
+pub fn base_domain_from_host(host: &str) -> String {
     let (hostname, port) = host
         .split_once(':')
         .map(|(h, p)| (h, Some(p)))
         .unwrap_or((host, None));
-    let domain = hostname
-        .split('.')
-        .skip(1)
-        .collect::<Vec<_>>()
-        .join(".")
-        .to_ascii_lowercase();
-    if !ALLOWED_BASE_DOMAINS.contains(&domain.as_str()) {
-        return DEFAULT_LANDING_URL.to_string();
-    }
+    let lower = hostname.to_ascii_lowercase();
+    let domain = if ALLOWED_BASE_DOMAINS.contains(&lower.as_str()) {
+        lower
+    } else {
+        let stripped = lower.split('.').skip(1).collect::<Vec<_>>().join(".");
+        if ALLOWED_BASE_DOMAINS.contains(&stripped.as_str()) {
+            stripped
+        } else {
+            return DEFAULT_BASE_DOMAIN.to_string();
+        }
+    };
     match port.filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) {
-        Some(p) => format!("//{domain}:{p}"),
-        None => format!("//{domain}"),
+        Some(p) => format!("{domain}:{p}"),
+        None => domain,
     }
+}
+
+pub fn landing_url_from_host(host: &str) -> String {
+    format!("//{}", base_domain_from_host(host))
 }
 
 impl<S> FromRequestParts<S> for Subdomain
@@ -109,6 +115,22 @@ mod tests {
         assert_eq!(
             landing_url_from_host("vinmonopolet.snublejuice.no:1'-alert(1)-'"),
             "//snublejuice.no"
+        );
+    }
+
+    #[test]
+    fn base_domain_from_host_validates_and_preserves_port() {
+        assert_eq!(base_domain_from_host("snublejuice.no"), "snublejuice.no");
+        assert_eq!(base_domain_from_host("snublejus.no"), "snublejus.no");
+        assert_eq!(
+            base_domain_from_host("snublejuice.localhost:3000"),
+            "snublejuice.localhost:3000"
+        );
+        assert_eq!(base_domain_from_host("www.snublejuice.no"), "snublejuice.no");
+        assert_eq!(base_domain_from_host("evil.com"), "snublejuice.no");
+        assert_eq!(
+            base_domain_from_host("snublejuice.no:1'-alert(1)-'"),
+            "snublejuice.no"
         );
     }
 

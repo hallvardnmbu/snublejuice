@@ -147,9 +147,9 @@ pub fn empty_parameters() -> Parameters {
     }
 }
 
-pub fn render_landing(user: Option<User>, message: Option<String>) -> String {
+pub fn render_landing(user: Option<User>, domain: &str, message: Option<String>) -> String {
     let tmpl = get_env().get_template("pages/landing.html").unwrap();
-    tmpl.render(context! { user, message }).unwrap()
+    tmpl.render(context! { user, domain, message }).unwrap()
 }
 
 pub fn render_account(
@@ -259,7 +259,7 @@ async fn render_site_page(
     }
 
     let html = match subdomain {
-        Subdomain::Landing => render_landing(user, message),
+        Subdomain::Landing => render_landing(user, landing_url.trim_start_matches("//"), message),
         Subdomain::Vinmonopolet | Subdomain::Taxfree => {
             let is_taxfree = subdomain.is_taxfree();
             let store_field = if is_taxfree {
@@ -525,7 +525,13 @@ mod tests {
 
     #[test]
     fn templates_extend_base_and_render() {
-        let landing = render_landing(None, Some("Feil brukernavn eller passord.".to_string()));
+        let landing = render_landing(
+            None,
+            "snublejuice.no",
+            Some("Feil brukernavn eller passord.".to_string()),
+        );
+        assert!(landing.contains(r#"href="//vinmonopolet.snublejuice.no""#));
+        assert!(landing.contains(r#"href="//taxfree.snublejuice.no""#));
         assert!(landing.contains("<!doctype html>"));
         assert!(landing.contains(r#"href="/public/stylesheet.css""#));
         assert!(landing.contains("application/ld+json"));

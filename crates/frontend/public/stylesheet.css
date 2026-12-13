@@ -27,7 +27,10 @@
     --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
     --layout-max-narrow: calc(6 * var(--image));
-    --layout-width: min(calc(100% - 2 * var(--padding)), calc(10 * var(--image)));
+    --layout-width: min(
+        calc(100% - 2 * var(--padding)),
+        calc(10 * var(--image))
+    );
 
     --text: #1c1b19;
     --text-muted: #484642;
@@ -779,7 +782,11 @@ a.rating:visited {
 }
 .star {
     color: var(--star);
-    background: linear-gradient(90deg, currentColor var(--fill), var(--border-color) var(--fill));
+    background: linear-gradient(
+        90deg,
+        currentColor var(--fill),
+        var(--border-color) var(--fill)
+    );
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -891,7 +898,11 @@ aside .metadata tbody tr td:last-of-type {
     margin-left: calc(2 * var(--margin));
     padding-left: calc(var(--padding) + var(--margin));
     word-wrap: normal;
-    background: linear-gradient(to right, var(--color) var(--padding), var(--semitransparent) var(--padding));
+    background: linear-gradient(
+        to right,
+        var(--color) var(--padding),
+        var(--semitransparent) var(--padding)
+    );
 }
 aside .fractions tbody tr td:last-of-type {
     margin-left: var(--margin);
@@ -1053,36 +1064,53 @@ section.landing {
     cursor: default;
 }
 
-.hero {
+section.landing .hero {
     text-align: center;
 }
-.hero h1 {
+section.landing .hero h1 {
     font-size: clamp(1.625rem, 6vw, 2.375rem);
     letter-spacing: -0.02em;
     line-height: 1.08;
     text-wrap: balance;
 }
-.hero p {
+section.landing .hero p {
     margin: 0 auto;
     padding-top: var(--padding);
     max-width: 32rem;
 }
 
-.landing > div {
+section.landing .routes {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    --size: clamp(1.625rem, 2vw, 2.375rem);
+    padding: var(--size) 0;
+    gap: var(--size);
+}
+section.landing .routes a {
+    font-size: var(--size);
+    text-decoration: underline;
+    text-decoration-color: var(--disclaimer);
+}
+section.landing .routes a:hover {
+    text-decoration-color: var(--positive);
+}
+
+section.landing > div {
     width: 100%;
     max-width: var(--layout-width);
 }
-.landing p {
+section.landing p {
     color: var(--text-muted);
     font-size: calc(var(--fontsize) - 1px);
     line-height: 1.5;
     word-wrap: break-word;
 }
-.landing h3 {
+section.landing h3 {
     margin: 0 0 var(--margin);
     font-weight: 600;
 }
-.landing img {
+section.landing img {
     max-width: calc(2 * var(--image));
     margin: var(--gap-lp-md) auto;
 }
@@ -1098,7 +1126,11 @@ section.landing {
 @keyframes sk-flicker {
     0%,
     100% {
-        background-color: color-mix(in srgb, var(--border-color) 10%, transparent);
+        background-color: color-mix(
+            in srgb,
+            var(--border-color) 10%,
+            transparent
+        );
     }
     50% {
         background-color: transparent;
@@ -1107,6 +1139,10 @@ section.landing {
 @media (prefers-reduced-motion: reduce) {
     .skeleton > div {
         animation: none;
-        background-color: color-mix(in srgb, var(--border-color) 10%, transparent);
+        background-color: color-mix(
+            in srgb,
+            var(--border-color) 10%,
+            transparent
+        );
     }
 }

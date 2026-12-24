@@ -1,6 +1,6 @@
-const BOOL_FIELDS = new Set(["ascending", "favourites", "cprice", "cvolume", "calcohol", "cyear"]);
-const INT_FIELDS = new Set(["page", "year"]);
-const FLOAT_FIELDS = new Set(["price", "volume", "alcohol", "latitude", "longitude", "distance"]);
+const BOOL_FIELDS = new Set(["ascending", "favourites", "cprice", "cvolume"]);
+const INT_FIELDS = new Set(["page"]);
+const FLOAT_FIELDS = new Set(["price", "volume", "latitude", "longitude", "distance"]);
 const ALWAYS = new Set(["ascending", "sort"]);
 const ARRAY_FIELDS = new Set(["pair", "country", "store-vinmonopolet", "store-taxfree"]);
 const BADGE_SKIP = new Set([
@@ -10,8 +10,6 @@ const BADGE_SKIP = new Set([
   "favourites",
   "cprice",
   "cvolume",
-  "calcohol",
-  "cyear",
   "latitude",
   "longitude",
   "distance",

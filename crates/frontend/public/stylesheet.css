@@ -292,6 +292,44 @@ form > div:first-of-type > div:has(select),
     min-width: 0;
 }
 
+/* Paired direction/comparison and field controls share a pill and divider. */
+#filter .joined {
+    --joined-radius: calc(var(--height-button) / 2);
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    min-width: 0;
+    height: var(--height-button);
+    box-sizing: border-box;
+    background: var(--foreground);
+    border: var(--border-size) solid var(--border-color);
+    border-radius: var(--joined-radius);
+}
+#filter .joined:focus-within {
+    border-color: var(--text);
+}
+#filter .joined > button {
+    flex: none;
+    height: 100%;
+    border: none;
+    border-right: var(--border-size) solid var(--border-color);
+    border-radius: var(--joined-radius) 0 0 var(--joined-radius);
+}
+#filter .joined > :is(input, .singleselect) {
+    flex: 1;
+    min-width: 0;
+}
+#filter .joined > input,
+#filter .joined > .singleselect > summary {
+    box-sizing: border-box;
+    height: 100%;
+    border: none;
+    border-radius: 0 var(--joined-radius) var(--joined-radius) 0;
+}
+#filter .joined > .singleselect > summary::after {
+    top: 50%;
+}
+
 #toggleAdvanced {
     position: relative;
 }

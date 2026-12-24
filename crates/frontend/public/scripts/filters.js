@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("details.singleselect").forEach(updateSingleselectSummary);
   document.querySelectorAll("details.multiselect").forEach(updateMultiselectSummary);
 
-  const { setNearby } = initNearby(form);
+  const { resetNearby } = initNearby(form);
 
   const dialog = document.getElementById("advanced");
   const applyBtn = document.getElementById("applyFilters");
@@ -116,18 +116,6 @@ document.addEventListener("DOMContentLoaded", () => {
     markChanged();
   });
 
-  document.getElementById("toggleAlcohol")?.addEventListener("click", (event) => {
-    event.preventDefault();
-    toggleComparator("calcohol", "toggleAlcohol", { on: "lik", off: "over" });
-    markChanged();
-  });
-
-  document.getElementById("toggleYear")?.addEventListener("click", (event) => {
-    event.preventDefault();
-    toggleComparator("cyear", "toggleYear", { on: "lik", off: "før" });
-    markChanged();
-  });
-
   document.getElementById("toggleAdvanced")?.addEventListener("click", (event) => {
     event.preventDefault();
     dialog?.showModal();
@@ -157,25 +145,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     for (const id of [
       "category",
-      "stores-search-vinmonopolet",
       "country",
       "pair",
       "stores-vinmonopolet",
       "stores-taxfree",
       "price",
       "volume",
-      "alcohol",
-      "year",
     ]) {
       clearField(document.getElementById(id));
     }
 
     resetComparator("cprice", "togglePrice", "under");
     resetComparator("cvolume", "toggleVolume", "over");
-    resetComparator("calcohol", "toggleAlcohol", "over");
-    resetComparator("cyear", "toggleYear", "før");
 
-    setNearby(null);
+    resetNearby();
 
     applyBtn?.classList.remove("changed");
     dialog?.close();

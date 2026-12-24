@@ -1,4 +1,6 @@
 {% from "components/macros.html" import adv_field, multiselect, singleselect %}
+{% set nearby_available = not favourites and not taxfree %}
+{% set nearby_active = nearby_available and parameters.latitude is not none and parameters.longitude is not none and parameters.distance is not none %}
 
 <form id="filter">
     <input type="hidden" name="page" value="{{ parameters.page if parameters.page is not none else '' }}" />
@@ -11,20 +13,12 @@
 
     <input type="hidden" name="cprice" value="{{ parameters.cprice if parameters.cprice is not none else '' }}" />
     <input type="hidden" name="cvolume" value="{{ parameters.cvolume if parameters.cvolume is not none else '' }}" />
-    <input type="hidden" name="calcohol" value="{{ parameters.calcohol if parameters.calcohol is not none else '' }}" />
-    <input type="hidden" name="cyear" value="{{ parameters.cyear if parameters.cyear is not none else '' }}" />
 
-    <input type="hidden" name="latitude" value="{{ parameters.latitude if parameters.latitude is not none else '' }}" />
-    <input
-        type="hidden"
-        name="longitude"
-        value="{{ parameters.longitude if parameters.longitude is not none else '' }}"
-    />
-    <input
-        type="hidden"
-        name="distance"
-        value="{{ parameters.distance if parameters.distance is not none else '1000' }}"
-    />
+    {% if nearby_available %}
+    <input type="hidden" name="latitude" value="{{ parameters.latitude if nearby_active else '' }}" />
+    <input type="hidden" name="longitude" value="{{ parameters.longitude if nearby_active else '' }}" />
+    <input type="hidden" name="distance" value="{{ parameters.distance if nearby_active else '' }}" />
+    {% endif %}
 
     <div>
         <button type="button" id="toggleSort">{{ 'synkende' if parameters.ascending == false else 'stigende' }}</button>
@@ -33,7 +27,7 @@
             ("literprice", "Literpris"), ("alcoholprice", "Alkoholpris"), ("alcohol", "Alkoholprosent")],
             parameters.sort or "discount") }}
         </div>
-        <button type="button" id="toggleAdvanced" aria-haspopup="dialog" aria-label="Avansert filtrering">
+        <button type="button" id="toggleAdvanced" aria-haspopup="dialog" aria-controls="advanced" aria-label="Avansert filtrering">
             <svg
                 width="14"
                 height="14"
@@ -49,14 +43,14 @@
             <span class="filter-badge" id="filterBadge"></span>
         </button>
 
-        {% if not favourites and not taxfree %}
+        {% if nearby_available %}
         <button
             type="button"
             id="toggleNearby"
-            class="{{ 'changed' if parameters.latitude and parameters.longitude else '' }}"
-            aria-label="nearby-stores"
+            class="{{ 'changed' if nearby_active else '' }}"
+            aria-label="{{ 'Nærmeste butikker (aktiv)' if nearby_active else 'Nærmeste butikker' }}"
             aria-haspopup="dialog"
-            aria-pressed="{{ 'true' if parameters.latitude and parameters.longitude else 'false' }}"
+            aria-controls="nearby"
         >
             <svg
                 width="14"
@@ -74,20 +68,22 @@
         {% endif %}
     </div>
 
-    <dialog id="nearby">
+    {% if nearby_available %}
+    <dialog id="nearby" aria-label="Nærmeste butikker">
         <div class="controls">
-            <span></span>
-            <button type="button" id="applyNearby">Søk</button>
+            <button type="button" id="clearNearby"{{ ' disabled' if not nearby_active else '' }}>Nullstill</button>
+            <button type="button" id="applyNearby">{{ 'Oppdater' if nearby_active else 'Søk' }}</button>
         </div>
         <div class="card inset">
             <label for="nearbyRange"
-                >Vis varer som er på butikker innenfor <output id="nearbyValue">1000 m</output></label
+                >Vis varer i butikker innenfor <output id="nearbyValue">1000 m</output></label
             >
             <input type="range" id="nearbyRange" min="300" max="3000" step="100" value="1000" />
         </div>
     </dialog>
+    {% endif %}
 
-    <dialog id="advanced">
+    <dialog id="advanced" aria-label="Avansert filtrering">
         <div class="controls">
             <button type="button" id="clearFilters">Nullstill</button>
             <button type="button" id="applyFilters">Filtrer</button>
@@ -109,24 +105,9 @@
                 ("rosévin", "Rosévin"), ("rødvin", "Rødvin"), ("sake", "Sake"), ("sider", "Sider"), ("sterkvin",
                 "Sterkvin"), ("øl", "Øl")], parameters.category or "null") }}
             </div>
-            {% endcall %} {% if not favourites and not taxfree %} {% call adv_field("Butikk eller by") %}
-            <input
-                type="search"
-                id="stores-search-vinmonopolet"
-                name="storelike"
-                value="{{ parameters.storelike if parameters.storelike is not none else '' }}"
-                placeholder="Oslo …"
-            />
-            {% endcall %} {% else %}
-            <input type="hidden" id="stores-search-vinmonopolet" name="storelike" value="" />
-            {% endif %} {% if taxfree %} {% call adv_field("Tax-free (en av valgte)") %} {{
-            multiselect("stores-taxfree", "store-taxfree", "Alle flyplasser", stores) }} {% endcall %} {% else %}
-            <input type="hidden" name="store-taxfree" id="stores-taxfree" value="" />
-            {% endif %} {% if not favourites and not taxfree %} {% call adv_field("Vinmonopol (en av valgte)") %} {{
-            multiselect("stores-vinmonopolet", "store-vinmonopolet", "Alle butikker", stores) }} {% endcall %} {% else
-            %}
-            <input type="hidden" name="store-vinmonopolet" id="stores-vinmonopolet" value="" />
-            {% endif %} {% call adv_field("Land (en av valgte)") %} {{ multiselect("country", "country", "Alle land",
+            {% endcall %} {% if taxfree %} {% call adv_field("Tax-free (en av valgte)") %} {{
+            multiselect("stores-taxfree", "store-taxfree", "Alle flyplasser", stores) }} {% endcall %} {% endif %} {% if not favourites and not taxfree %} {% call adv_field("Vinmonopol (en av valgte)") %} {{
+            multiselect("stores-vinmonopolet", "store-vinmonopolet", "Alle butikker", stores) }} {% endcall %} {% endif %} {% call adv_field("Land (en av valgte)") %} {{ multiselect("country", "country", "Alle land",
             countries) }} {% endcall %} {% call adv_field("Passer til (alle valgte)") %} {{ multiselect("pair", "pair",
             "Alle retter", pairs) }} {% endcall %} {% call adv_field("Pris") %}
             <div>
@@ -152,32 +133,6 @@
                     step="1"
                     value="{{ parameters.volume if parameters.volume is not none else '' }}"
                     placeholder="volum i cL"
-                />
-            </div>
-            {% endcall %} {% call adv_field("Alkohol (%)") %}
-            <div>
-                <button type="button" id="toggleAlcohol">{{ 'lik' if parameters.calcohol else 'over' }}</button>
-                <input
-                    type="number"
-                    id="alcohol"
-                    name="alcohol"
-                    min="0"
-                    step="0.5"
-                    value="{{ parameters.alcohol if parameters.alcohol is not none else '' }}"
-                    placeholder="alkoholprosent"
-                />
-            </div>
-            {% endcall %} {% call adv_field("Årgang") %}
-            <div>
-                <button type="button" id="toggleYear">{{ 'lik' if parameters.cyear else 'før' }}</button>
-                <input
-                    type="number"
-                    id="year"
-                    name="year"
-                    min="1900"
-                    step="10"
-                    value="{{ parameters.year if parameters.year is not none else '' }}"
-                    placeholder="årgang"
                 />
             </div>
             {% endcall %}

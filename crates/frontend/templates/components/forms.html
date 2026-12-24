@@ -21,8 +21,8 @@
     {% endif %}
 
     <div>
-        <button type="button" id="toggleSort">{{ 'synkende' if parameters.ascending == false else 'stigende' }}</button>
-        <div>
+        <div class="joined">
+            <button type="button" id="toggleSort">{{ 'synkende' if parameters.ascending == false else 'stigende' }}</button>
             {{ singleselect("sort", "sort", [("discount", "Tilbud"), ("rating", "Rating"), ("price", "Pris"),
             ("literprice", "Literpris"), ("alcoholprice", "Alkoholpris"), ("alcohol", "Alkoholprosent")],
             parameters.sort or "discount") }}
@@ -110,7 +110,7 @@
             multiselect("stores-vinmonopolet", "store-vinmonopolet", "Alle butikker", stores) }} {% endcall %} {% endif %} {% call adv_field("Land (en av valgte)") %} {{ multiselect("country", "country", "Alle land",
             countries) }} {% endcall %} {% call adv_field("Passer til (alle valgte)") %} {{ multiselect("pair", "pair",
             "Alle retter", pairs) }} {% endcall %} {% call adv_field("Pris") %}
-            <div>
+            <div class="joined">
                 <button type="button" id="togglePrice">{{ 'lik' if parameters.cprice else 'under' }}</button>
                 <input
                     type="number"
@@ -123,7 +123,7 @@
                 />
             </div>
             {% endcall %} {% call adv_field("Volum (cL)") %}
-            <div>
+            <div class="joined">
                 <button type="button" id="toggleVolume">{{ 'lik' if parameters.cvolume else 'over' }}</button>
                 <input
                     type="number"

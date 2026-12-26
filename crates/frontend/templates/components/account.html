@@ -1,25 +1,28 @@
-{% from "components/macros.html" import adv_field, login_form, password_form, notify_form, delete_form %}
+{% from "components/macros.html" import login_form, register_form, password_form, notify_form, delete_form %}
 
 <menu id="menu">
     <div>
-        {% if not account_page %} {% if not user %}
-        <button onclick="toggleView('loginForm')">Logg inn</button>
-        <button onclick="toggleView('registerForm')">Registrer</button>
+        {% if not account_page %}
+        {% if not user %}
+        <button type="button" data-account-open="loginPanel" aria-haspopup="dialog" aria-controls="accountDialog" aria-expanded="false">Logg inn</button>
+        <button type="button" data-account-open="registerPanel" aria-haspopup="dialog" aria-controls="accountDialog" aria-expanded="false">Registrer</button>
         {% else %}
-        <button onclick="toggleView('profile')" title="{{ user.username }}" aria-label="Brukerprofil">
-            {{ user.username | truncate(12) }}
+        <button type="button" data-account-open="profile" aria-haspopup="dialog" aria-controls="accountDialog" aria-expanded="false"
+            title="{{ user.username }}" aria-label="Åpne profil for {{ user.username }}">
+            Profil
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+            </svg>
         </button>
-
         {% if not landing %}
-        <button
-            type="button"
-            data-href="{{ '/' if favourites else
-                       '/favourites' }}"
-            onclick="window.location.href = this.dataset.href"
-        >
+        <button type="button" data-href="{{ '/' if favourites else '/favourites' }}"
+            onclick="window.location.href = this.dataset.href">
             {{ 'Alle produkter' if favourites else 'Favoritter' }}
         </button>
-        {% endif %} {% endif %} {% endif %}
+        {% endif %}
+        {% endif %}
+        {% endif %}
     </div>
 
     <div>
@@ -42,57 +45,72 @@
     </div>
 </menu>
 
-{% if not account_page %} {% if user %}
-<menu id="profile" class="hidden">
-    <button onclick="toggleView('notifyUserForm')">Varslinger</button>
-    <button onclick="toggleView('passwordUserForm')">Endre passord</button>
-    <button onclick="toggleView('deleteUserForm')">Slett meg</button>
-
-    <form action="/account/logout" method="post">
-        <button type="submit">Logg ut</button>
-    </form>
-</menu>
-{% endif %} {{ login_form(id="loginForm", class="hidden") }}
-
-<form id="registerForm" class="hidden" action="/account/signup" method="post">
-    <div class="card inset">
-        {% call adv_field("Brukernavn") %}
-        <input type="text" name="username" minlength="3" maxlength="32" required />
-        {% endcall %} {% call adv_field("E-post") %}
-        <input type="email" name="email" maxlength="254" required />
-        {% endcall %} {% call adv_field("Passord") %}
-        <input type="password" name="password" minlength="4" maxlength="72" required />
-        {% endcall %} {% call adv_field("Månedsvarsel") %}
-        <input type="checkbox" name="notify" value="true" />
-        {% endcall %}
-
-        <button type="submit">Registrer</button>
+{% macro account_panel(id, title) %}
+<section id="{{ id }}" class="card account-panel account-subpanel" aria-labelledby="{{ id }}Title" hidden>
+    <div class="account-heading">
+        <h3 id="{{ id }}Title" tabindex="-1">{{ title }}</h3>
+        <button type="button" class="account-close" data-account-close="panel" aria-label="Lukk {{ title | lower }}">
+            <span aria-hidden="true">×</span>
+        </button>
     </div>
-</form>
+    {{ caller() }}
+</section>
+{% endmacro %}
 
-{% if user %} {{ notify_form(user, id="notifyUserForm", class="hidden") }} {{ password_form(id="passwordUserForm",
-class="hidden") }} {{ delete_form(user, id="deleteUserForm", class="hidden") }} {% endif %} {% endif %} {% if message %}
-<div class="message"><span>{{ message }}</span></div>
-{% endif %} {% if not account_page %}
-<script>
-    function toggleView(modal) {
-        for (const id of [
-            "profile",
-            "loginForm",
-            "registerForm",
-            "notifyUserForm",
-            "passwordUserForm",
-            "deleteUserForm",
-        ]) {
-            if (id !== modal) {
-                document.getElementById(id)?.classList.add("hidden");
-            }
-        }
+{% if not account_page %}
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+    <div class="account-stack">
+        <section id="profile" class="card account-panel" aria-labelledby="accountTitle">
+            <div class="account-heading">
+                <div>
+                    <h2 id="accountTitle" tabindex="-1">{{ 'Profil' if user else 'Konto' }}</h2>
+                    {% if user %}<span class="account-username">{{ user.username }}</span>{% endif %}
+                </div>
+                <button type="button" class="account-close" data-account-close="all" aria-label="{{ 'Lukk profil' if user else 'Lukk konto' }}">
+                    Lukk <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="account-actions">
+                {% if user %}
+                <button type="button" data-account-panel="notifyPanel" aria-controls="notifyPanel" aria-expanded="false">Varslinger</button>
+                <button type="button" data-account-panel="passwordPanel" aria-controls="passwordPanel" aria-expanded="false">Endre passord</button>
+                <form action="/account/logout" method="post">
+                    <button type="submit">Logg ut</button>
+                </form>
+                <button type="button" class="account-danger" data-account-panel="deletePanel" aria-controls="deletePanel" aria-expanded="false">Slett bruker</button>
+                {% else %}
+                <button type="button" data-account-panel="loginPanel" aria-controls="loginPanel" aria-expanded="false">Logg inn</button>
+                <button type="button" data-account-panel="registerPanel" aria-controls="registerPanel" aria-expanded="false">Registrer</button>
+                {% endif %}
+            </div>
+        </section>
 
-        document.querySelector("header .message")?.classList.add("hidden");
-        document.getElementById(modal)?.classList.toggle("hidden");
-    }
-</script>
+        {% if user %}
+        {% call account_panel("notifyPanel", "Varslinger") %}
+            {{ notify_form(user, id="notifyUserForm") }}
+        {% endcall %}
+        {% call account_panel("passwordPanel", "Endre passord") %}
+            {{ password_form(id="passwordUserForm") }}
+        {% endcall %}
+        {% call account_panel("deletePanel", "Slett bruker") %}
+            <p class="account-warning">Dette sletter brukeren din permanent. Bekreft med passordet ditt.</p>
+            {{ delete_form(user, id="deleteUserForm") }}
+        {% endcall %}
+        {% else %}
+        {% call account_panel("loginPanel", "Logg inn") %}
+            {{ login_form(id="loginForm") }}
+        {% endcall %}
+        {% call account_panel("registerPanel", "Registrer") %}
+            {{ register_form(id="registerForm") }}
+        {% endcall %}
+        {% endif %}
+    </div>
+</dialog>
+<script src="/public/scripts/account.js" defer></script>
+{% endif %}
+
+{% if message %}
+<div class="message" role="status"><span>{{ message }}</span></div>
 {% endif %}
 
 <script src="/public/scripts/theme.js"></script>

@@ -245,46 +245,169 @@ menu div:nth-child(2) h1[role="link"] {
     pointer-events: auto;
     cursor: pointer;
 }
-header > form,
+/* --- Account ------------------------------------------------- */
+
+#accountDialog {
+    width: min(calc(100% - 2 * var(--padding)), 24rem);
+    max-width: none;
+    max-height: calc(100dvh - var(--height-button) - 2 * var(--padding));
+    box-sizing: border-box;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    top: var(--height-button);
+    bottom: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: var(--padding) auto;
+}
+.account-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-md);
+}
+.account-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding);
+    padding: var(--padding-lg);
+    box-sizing: border-box;
+}
+.account-panel[hidden] {
+    display: none;
+}
+.account-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--padding);
+    padding-bottom: var(--padding);
+    border-bottom: var(--border-size) solid var(--border-color);
+}
+.account-heading > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: var(--margin);
+}
+.account-heading h2,
+.account-heading h3 {
+    font-size: max(1rem, var(--fontsize));
+    font-weight: 600;
+    outline: none;
+}
+.account-username,
+.account-value {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-size: var(--fontsize-code);
+    overflow-wrap: anywhere;
+}
+.account-close {
+    flex: 0 0 auto;
+    justify-content: center;
+    padding: var(--margin) var(--padding);
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: max(0.85rem, var(--fontsize));
+    height: auto;
+}
+.account-close span {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+.account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-md);
+}
+.account-actions > form {
+    margin: 0;
+}
+.account-actions button,
+.account-form button {
+    width: 100%;
+    min-height: 2.75rem;
+    height: auto;
+    font-size: max(0.85rem, var(--fontsize));
+    justify-content: center;
+    white-space: normal;
+    padding: var(--padding);
+}
+.account-actions button[aria-expanded="true"],
+.account-form .account-submit {
+    background: var(--text-muted);
+    border-color: var(--text-muted);
+    color: var(--foreground);
+}
+.account-actions button.account-danger {
+    border-color: var(--disclaimer);
+}
+.account-actions button.account-danger[aria-expanded="true"],
+.account-form .account-submit.account-danger {
+    background: var(--disclaimer);
+    border-color: var(--disclaimer);
+    color: #fff;
+}
+.account-warning {
+    color: var(--text-muted);
+    border-left: 2px solid var(--disclaimer);
+    padding-left: var(--padding);
+    margin: 0;
+    line-height: 1.5;
+}
 .account-form {
     display: flex;
     flex-direction: column;
-    padding: var(--padding);
+    gap: var(--padding);
+    padding: var(--padding-lg);
     box-sizing: border-box;
-    justify-content: center;
     width: 100%;
     max-width: var(--layout-max-narrow);
     align-self: center;
+    color-scheme: light;
 }
-header > form div div:not(dialog),
-header > form button,
-.account-form div div:not(dialog),
-.account-form button {
-    width: 100%;
+[data-theme="dark"] .account-form {
+    color-scheme: dark;
 }
-
-header > form > div:first-of-type,
-.account-form > div:first-of-type {
+.account-panel .account-form {
+    border: none;
+    padding: 0;
+    max-width: none;
+}
+.account-form .account-field {
     display: flex;
     flex-direction: column;
-    padding: var(--padding);
-    gap: var(--gap-md);
-    align-items: center;
+    gap: var(--margin);
+    min-width: 0;
+    padding: 0;
 }
-header > form > div:first-of-type > div:not(:has(input)),
-.account-form > div:first-of-type > div:not(:has(input)) {
-    display: flex;
+.account-form .account-field .label {
+    color: var(--text-muted);
+}
+.account-form .account-row {
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
-    align-items: baseline;
     gap: var(--padding);
 }
-header > form > div:first-of-type > div:not(:has(input)) span:last-of-type,
-.account-form > div:first-of-type > div:not(:has(input)) span:last-of-type {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.04em;
-    word-wrap: anywhere;
+.account-form .account-field input:not([type="checkbox"]) {
+    min-height: 2.75rem;
+    font-size: max(1rem, var(--fontsize));
 }
+.account-form input[type="checkbox"] {
+    width: 1.15rem;
+    height: 1.15rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.account-panel button:focus-visible,
+.account-form button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
 form > div:first-of-type > div:has(select),
 #filter > div > div:has(select),
 #filter > div > div:has(.singleselect) {
@@ -1036,6 +1159,19 @@ aside .history .line path {
         border-color: var(--text);
         color: var(--text);
         cursor: pointer;
+    }
+
+    .account-actions button[aria-expanded="true"]:hover,
+    .account-form .account-submit:hover {
+        background: var(--text);
+        border-color: var(--text);
+        color: var(--foreground);
+    }
+    .account-actions button.account-danger:hover,
+    .account-form .account-submit.account-danger:hover {
+        background: var(--disclaimer);
+        border-color: var(--disclaimer);
+        color: #fff;
     }
 
     .card:hover {

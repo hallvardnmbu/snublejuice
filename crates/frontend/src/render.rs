@@ -662,6 +662,40 @@ mod tests {
         }
     }
 
+    #[test]
+    fn account_popup_renders_only_available_actions() {
+        let guest = render_landing(None, "snublejuice.no", None);
+        assert!(guest.contains(r#"id="accountDialog""#));
+        assert!(guest.contains(r#"data-account-open="loginPanel""#));
+        assert!(guest.contains(r#"data-account-panel="registerPanel""#));
+        assert!(guest.contains(r#"id="loginForm""#));
+        assert!(guest.contains(r#"action="/account/signup""#));
+        assert!(!guest.contains(r#"action="/account/delete""#));
+
+        let user = User {
+            user_id: mongodb::bson::oid::ObjectId::new(),
+            username: "alice".to_string(),
+            password: "hash".to_string(),
+            email: "alice@example.com".to_string(),
+            favourites: vec![],
+            notify: true,
+        };
+        let signed_in = render_landing(Some(user.clone()), "snublejuice.no", None);
+        assert!(signed_in.contains(r#"data-account-open="profile""#));
+        assert!(signed_in.contains(r#"data-account-close="all""#));
+        assert_eq!(signed_in.matches(r#"data-account-close="panel""#).count(), 3);
+        for action in ["notification", "password", "delete", "logout"] {
+            assert!(signed_in.contains(format!(r#"action="/account/{action}""#).as_str()));
+        }
+        assert!(!signed_in.contains(r#"id="loginForm""#));
+        assert!(!signed_in.contains(r#"id="registerForm""#));
+
+        let standalone = render_account("password", Some(user), "https://snublejuice.no", None);
+        assert!(standalone.contains(r#"action="/account/password""#));
+        assert!(!standalone.contains(r#"id="accountDialog""#));
+        assert!(!standalone.contains("/public/scripts/account.js"));
+    }
+
     #[tokio::test]
     async fn account_pages_and_well_known_redirect() {
         let user = User {

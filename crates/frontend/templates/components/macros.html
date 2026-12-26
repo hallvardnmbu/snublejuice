@@ -31,75 +31,83 @@
 </details>
 {% endmacro %}
 
-{% macro login_form(id="", class="") %}
-<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/login" method="post">
-    <div class="card inset">
-        {% call adv_field("Brukernavn") %}
-            <input type="text" name="username" minlength="3" autocomplete="username" required>
-        {% endcall %}
+{# Accessible account field, shared by popup and standalone account pages. #}
+{% macro account_field(label, row=false) %}
+<label class="account-field{% if row %} account-row{% endif %}">
+    <span class="label">{{ label }}</span>
+    {{ caller() }}
+</label>
+{% endmacro %}
 
-        {% call adv_field("Passord") %}
-            <input type="password" name="password" minlength="4" autocomplete="current-password" required>
-        {% endcall %}
+{% macro account_value(label, value) %}
+<div class="account-field account-row">
+    <span class="label">{{ label }}</span>
+    <span class="account-value">{{ value }}</span>
+</div>
+{% endmacro %}
 
-        <button type="submit">Logg inn</button>
-    </div>
+{% macro login_form(id="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form card inset" action="/account/login" method="post">
+    {% call account_field("Brukernavn") %}
+        <input type="text" name="username" minlength="3" autocomplete="username" required>
+    {% endcall %}
+    {% call account_field("Passord") %}
+        <input type="password" name="password" minlength="4" autocomplete="current-password" required>
+    {% endcall %}
+    <button type="submit" class="account-submit">Logg inn</button>
 </form>
 {% endmacro %}
 
-{% macro password_form(id="", class="") %}
-<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/password" method="post">
-    <div class="card inset">
-        {% call adv_field("Nåværende") %}
-            <input type="password" name="current_password" minlength="4" maxlength="72" autocomplete="current-password" required>
-        {% endcall %}
-
-        {% call adv_field("Nytt") %}
-            <input type="password" name="new_password" minlength="4" maxlength="72" autocomplete="new-password" required>
-        {% endcall %}
-
-        {% call adv_field("En gang til!") %}
-            <input type="password" name="confirm_password" minlength="4" maxlength="72" autocomplete="new-password" required>
-        {% endcall %}
-
-        <button type="submit">Lagre</button>
-    </div>
+{% macro register_form(id="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form card inset" action="/account/signup" method="post">
+    {% call account_field("Brukernavn") %}
+        <input type="text" name="username" minlength="3" maxlength="32" autocomplete="username" required>
+    {% endcall %}
+    {% call account_field("E-post") %}
+        <input type="email" name="email" maxlength="254" autocomplete="email" required>
+    {% endcall %}
+    {% call account_field("Passord") %}
+        <input type="password" name="password" minlength="4" maxlength="72" autocomplete="new-password" required>
+    {% endcall %}
+    {% call account_field("Månedsvarsel", row=true) %}
+        <input type="checkbox" name="notify" value="true">
+    {% endcall %}
+    <button type="submit" class="account-submit">Registrer</button>
 </form>
 {% endmacro %}
 
-{% macro notify_form(user, id="", class="") %}
-<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/notification" method="post">
-    <div class="card inset">
-        {% call adv_field("E-post") %}
-            <span>{{ user.email }}</span>
-        {% endcall %}
-
-        {% call adv_field("Månedsvarsel") %}
-            <input type="checkbox" name="notify" value="true"
-                {{ 'checked' if user.notify else '' }}>
-        {% endcall %}
-
-        <button type="submit">Lagre</button>
-    </div>
+{% macro password_form(id="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form card inset" action="/account/password" method="post">
+    {% call account_field("Nåværende passord") %}
+        <input type="password" name="current_password" minlength="4" maxlength="72" autocomplete="current-password" required>
+    {% endcall %}
+    {% call account_field("Nytt passord") %}
+        <input type="password" name="new_password" minlength="4" maxlength="72" autocomplete="new-password" required>
+    {% endcall %}
+    {% call account_field("Gjenta nytt passord") %}
+        <input type="password" name="confirm_password" minlength="4" maxlength="72" autocomplete="new-password" required>
+    {% endcall %}
+    <button type="submit" class="account-submit">Lagre</button>
 </form>
 {% endmacro %}
 
-{% macro delete_form(user, id="", class="") %}
-<form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/delete" method="post">
-    <div class="card inset">
-        {% call adv_field("Brukernavn") %}
-            <span>{{ user.username }}</span>
-        {% endcall %}
+{% macro notify_form(user, id="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form card inset" action="/account/notification" method="post">
+    {{ account_value("E-post", user.email) }}
+    {% call account_field("Månedsvarsel", row=true) %}
+        <input type="checkbox" name="notify" value="true" {{ 'checked' if user.notify else '' }}>
+    {% endcall %}
+    <button type="submit" class="account-submit">Lagre</button>
+</form>
+{% endmacro %}
 
-        {% call adv_field("E-post") %}
-            <span>{{ user.email }}</span>
-        {% endcall %}
-
-        {% call adv_field("Passord") %}
-            <input type="password" name="password" minlength="4" autocomplete="current-password" required>
-        {% endcall %}
-
-        <button type="submit">Slett bruker</button>
-    </div>
+{% macro delete_form(user, id="") %}
+<form{% if id %} id="{{ id }}"{% endif %} class="account-form card inset" action="/account/delete" method="post">
+    {{ account_value("Brukernavn", user.username) }}
+    {{ account_value("E-post", user.email) }}
+    {% call account_field("Passord") %}
+        <input type="password" name="password" minlength="4" autocomplete="current-password" required>
+    {% endcall %}
+    <button type="submit" class="account-submit account-danger">Slett bruker</button>
 </form>
 {% endmacro %}

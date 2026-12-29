@@ -1,71 +1,96 @@
 export function initNearby(form) {
   const nearbyBtn = document.getElementById("toggleNearby");
+  if (!nearbyBtn) return { resetNearby: () => {} };
 
   const nearbyDialog = document.getElementById("nearby");
   const nearbyRange = document.getElementById("nearbyRange");
   const nearbyValue = document.getElementById("nearbyValue");
   const nearbyApply = document.getElementById("applyNearby");
+  const nearbyClear = document.getElementById("clearNearby");
+  const { latitude, longitude, distance } = form.elements;
   const NEARBY_DEFAULT_M = 1000;
+  let requestId = 0;
+
+  const isActive = () => latitude.value !== "" && longitude.value !== "" && distance.value !== "";
 
   const updateNearbyLabel = () => {
-    if (nearbyValue && nearbyRange) nearbyValue.textContent = `${Math.round(nearbyRange.value)} m`;
+    nearbyValue.textContent = `${Math.round(nearbyRange.value)} m`;
   };
 
-  // pos = geolocation position to activate, null to reset
-  const setNearby = (pos, dist = NEARBY_DEFAULT_M) => {
-    const active = !!pos;
-    if (form.elements.latitude) form.elements.latitude.value = active ? pos.coords.latitude.toFixed(5) : "";
-    if (form.elements.longitude) form.elements.longitude.value = active ? pos.coords.longitude.toFixed(5) : "";
-    if (active && form.elements.distance) form.elements.distance.value = String(dist);
-    if (!active && nearbyRange) {
-      nearbyRange.value = NEARBY_DEFAULT_M;
-      updateNearbyLabel();
-    }
-    nearbyBtn?.classList.toggle("changed", active);
-    nearbyBtn?.setAttribute("aria-pressed", String(active));
+  const syncNearby = () => {
+    const active = isActive();
+    nearbyBtn.classList.toggle("changed", active);
+    nearbyBtn.setAttribute("aria-label", active ? "Nærmeste butikker (aktiv)" : "Nærmeste butikker");
+    nearbyApply.textContent = active ? "Oppdater" : "Søk";
+    nearbyClear.disabled = !active;
+    nearbyRange.value = active ? distance.value : NEARBY_DEFAULT_M;
+    updateNearbyLabel();
   };
 
-  nearbyRange?.addEventListener("input", updateNearbyLabel);
+  // Invalidate pending geolocation callbacks on reset or dismissal.
+  const cancelRequest = () => {
+    requestId++;
+    nearbyApply.disabled = false;
+  };
 
-  nearbyBtn?.addEventListener("click", () => {
-    // Active: reset
-    if (nearbyBtn.classList.contains("changed")) {
-      setNearby(null);
-      window.fetchProducts({ page: 1 });
-      return;
-    }
-    // Inactive: open the range dialog
-    nearbyDialog?.showModal();
+  const resetNearby = () => {
+    cancelRequest();
+    latitude.value = "";
+    longitude.value = "";
+    distance.value = "";
+    syncNearby();
+  };
+
+  if (isActive()) syncNearby();
+  else resetNearby();
+
+  nearbyRange.addEventListener("input", updateNearbyLabel);
+
+  nearbyBtn.addEventListener("click", () => {
+    syncNearby();
+    nearbyDialog.showModal();
   });
 
-  nearbyDialog?.addEventListener("click", (event) => {
+  nearbyDialog.addEventListener("click", (event) => {
     if (event.target === nearbyDialog) nearbyDialog.close();
   });
 
-  nearbyApply?.addEventListener("click", () => {
+  nearbyDialog.addEventListener("close", cancelRequest);
+
+  nearbyClear.addEventListener("click", () => {
+    resetNearby();
+    nearbyDialog.close();
+    window.fetchProducts({ page: 1 });
+  });
+
+  nearbyApply.addEventListener("click", () => {
     if (!("geolocation" in navigator)) {
       alert("Posisjonering støttes ikke i denne nettleseren.");
       return;
     }
 
-    const distance = Number(nearbyRange.value);
+    const radius = Number(nearbyRange.value);
+    const id = ++requestId;
     nearbyApply.disabled = true;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (id !== requestId || !nearbyDialog.open) return;
+        latitude.value = pos.coords.latitude.toFixed(5);
+        longitude.value = pos.coords.longitude.toFixed(5);
+        distance.value = String(radius);
+        syncNearby();
         nearbyApply.disabled = false;
-        setNearby(pos, distance);
         nearbyDialog.close();
         window.fetchProducts({ page: 1 });
       },
       (err) => {
+        if (id !== requestId || !nearbyDialog.open) return;
         nearbyApply.disabled = false;
-        setNearby(null);
-        nearbyDialog.close();
         alert(err.code === 1 ? "Du har ikke gitt tilgang til posisjon." : "Kunne ikke hente posisjonen din.");
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5 * 60 * 1000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
   });
 
-  return { setNearby };
+  return { resetNearby };
 }

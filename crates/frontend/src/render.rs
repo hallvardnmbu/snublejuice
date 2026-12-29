@@ -6,7 +6,6 @@ use axum::{
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar};
 use minijinja::{Environment, Value, context};
-use regex::Regex;
 use rust_embed::RustEmbed;
 use serde::Serialize;
 use std::sync::OnceLock;
@@ -36,19 +35,6 @@ fn get_env() -> &'static Environment<'static> {
             env.add_template_owned(name.into_owned(), source.to_owned())
                 .unwrap();
         }
-        env.add_filter("storelike_filter", |stores: Value, pattern: &str| {
-            let Ok(re) = Regex::new(&format!(
-                r"(?i)(^|[^a-zæøåA-ZÆØÅ]){}([^a-zæøåA-ZÆØÅ]|$)",
-                regex::escape(pattern)
-            )) else {
-                return Vec::new();
-            };
-            let Ok(iter) = stores.try_iter() else {
-                return Vec::new();
-            };
-            iter.filter(|s| s.as_str().map(|s| re.is_match(s)).unwrap_or(false))
-                .collect::<Vec<_>>()
-        });
         env.add_filter("only_in", |stores: Vec<String>, selected: Value| {
             let selected: Vec<String> = selected
                 .try_iter()
@@ -136,12 +122,7 @@ pub fn empty_parameters() -> Parameters {
         cprice: None,
         volume: None,
         cvolume: None,
-        alcohol: None,
-        calcohol: None,
-        year: None,
-        cyear: None,
         search: None,
-        storelike: None,
         store_vinmonopolet: None,
         store_taxfree: None,
     }
@@ -568,6 +549,11 @@ mod tests {
         assert!(products.contains(r#"id="nsearch""#));
         assert!(products.contains(r#"id="category""#));
         assert!(products.contains(r#"id="applyFilters""#));
+        assert!(products.contains(r#"id="clearNearby" disabled"#));
+        assert!(products.contains(r#"name="distance" value="""#));
+        for removed in ["storelike", "calcohol", "cyear", "alcohol", "year"] {
+            assert!(!products.contains(&format!(r#"name="{removed}""#)));
+        }
         assert!(products.contains("Testvin"));
         assert!(products.contains(">Oslo</label>"));
         assert!(products.contains(">Frankrike</label>"));
@@ -603,6 +589,8 @@ mod tests {
         assert!(fav_products.contains("Flash melding"));
         assert!(fav_products.contains(r#"action="/account/password""#));
         assert!(!fav_products.contains(r#"id="toggleNearby""#));
+        assert!(!fav_products.contains(r#"id="nearby""#));
+        assert!(!fav_products.contains(r#"name="distance""#));
         assert!(!fav_products.contains("Butikk eller by"));
     }
 

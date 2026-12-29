@@ -660,6 +660,15 @@ mod tests {
             favourites: vec![],
             notify: true,
         };
+        let guest = render_landing(None, "snublejuice.no", None);
+        assert_eq!(guest.matches(r#"class="close-account""#).count(), 2);
+        assert!(!guest.contains(r#"id="profile""#));
+
+        let profile = render_landing(Some(user.clone()), "snublejuice.no", None);
+        assert_eq!(profile.matches(r#"class="close-account""#).count(), 3);
+        assert!(!profile.contains(r#"id="loginForm""#));
+        assert!(!profile.contains(r#"id="registerForm""#));
+
         for (action, expected_form) in [
             ("password", r#"action="/account/password""#),
             ("delete", r#"action="/account/delete""#),
@@ -670,6 +679,7 @@ mod tests {
             let signed_in =
                 render_account(action, Some(user.clone()), "https://snublejuice.no", None);
             assert!(signed_in.contains(expected_form));
+            assert!(!signed_in.contains("close-account"));
         }
 
         let res = change_password_well_known().await.into_response();

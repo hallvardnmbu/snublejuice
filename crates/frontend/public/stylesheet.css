@@ -202,6 +202,10 @@ nav ol {
     justify-content: center;
     margin: var(--margin) 0;
 }
+#profile {
+    flex-wrap: wrap;
+    row-gap: var(--padding);
+}
 #menu {
     position: relative;
     display: flex;
@@ -263,6 +267,7 @@ header > form,
     max-width: var(--layout-max-narrow);
     align-self: center;
 }
+.account-form label,
 header > form div div:not(dialog),
 header > form button,
 .account-form div div:not(dialog),

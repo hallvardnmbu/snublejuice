@@ -1,12 +1,12 @@
-{% from "components/macros.html" import adv_field, login_form, password_form, notify_form, delete_form %}
+{% from "components/macros.html" import account_field, account_actions, login_form, password_form, notify_form, delete_form %}
 
 <menu id="menu">
     <div>
         {% if not account_page %} {% if not user %}
-        <button onclick="toggleView('loginForm')">Logg inn</button>
-        <button onclick="toggleView('registerForm')">Registrer</button>
+        <button aria-controls="loginForm" aria-expanded="false">Logg inn</button>
+        <button aria-controls="registerForm" aria-expanded="false">Registrer</button>
         {% else %}
-        <button onclick="toggleView('profile')" title="{{ user.username }}" aria-label="Brukerprofil">
+        <button aria-controls="profile" aria-expanded="false" title="{{ user.username }}" aria-label="Brukerprofil">
             {{ user.username | truncate(12) }}
         </button>
 
@@ -44,55 +44,42 @@
 
 {% if not account_page %} {% if user %}
 <menu id="profile" class="hidden">
-    <button onclick="toggleView('notifyUserForm')">Varslinger</button>
-    <button onclick="toggleView('passwordUserForm')">Endre passord</button>
-    <button onclick="toggleView('deleteUserForm')">Slett meg</button>
+    <button aria-controls="notifyUserForm" aria-expanded="false">Varslinger</button>
+    <button aria-controls="passwordUserForm" aria-expanded="false">Endre passord</button>
+    <button aria-controls="deleteUserForm" aria-expanded="false">Slett meg</button>
 
     <form action="/account/logout" method="post">
         <button type="submit">Logg ut</button>
     </form>
 </menu>
-{% endif %} {{ login_form(id="loginForm", class="hidden") }}
+{{ notify_form(user, id="notifyUserForm", class="hidden") }}
+{{ password_form(id="passwordUserForm", class="hidden") }}
+{{ delete_form(user, id="deleteUserForm", class="hidden") }}
+{% else %}
+{{ login_form(id="loginForm", class="hidden") }}
 
-<form id="registerForm" class="hidden" action="/account/signup" method="post">
+<form id="registerForm" class="account-form hidden" action="/account/signup" method="post">
     <div class="card inset">
-        {% call adv_field("Brukernavn") %}
-        <input type="text" name="username" minlength="3" maxlength="32" required />
-        {% endcall %} {% call adv_field("E-post") %}
-        <input type="email" name="email" maxlength="254" required />
-        {% endcall %} {% call adv_field("Passord") %}
-        <input type="password" name="password" minlength="4" maxlength="72" required />
-        {% endcall %} {% call adv_field("Månedsvarsel") %}
+        {% call account_field("Brukernavn") %}
+        <input type="text" name="username" minlength="3" maxlength="32" autocomplete="username" required />
+        {% endcall %} {% call account_field("E-post") %}
+        <input type="email" name="email" maxlength="254" autocomplete="email" required />
+        {% endcall %} {% call account_field("Passord") %}
+        <input type="password" name="password" minlength="4" maxlength="72" autocomplete="new-password" required />
+        {% endcall %} {% call account_field("Månedsvarsel") %}
         <input type="checkbox" name="notify" value="true" />
         {% endcall %}
 
-        <button type="submit">Registrer</button>
+        {{ account_actions("Registrer", "registerForm") }}
     </div>
 </form>
+{% endif %}
 
-{% if user %} {{ notify_form(user, id="notifyUserForm", class="hidden") }} {{ password_form(id="passwordUserForm",
-class="hidden") }} {{ delete_form(user, id="deleteUserForm", class="hidden") }} {% endif %} {% endif %} {% if message %}
-<div class="message"><span>{{ message }}</span></div>
-{% endif %} {% if not account_page %}
-<script>
-    function toggleView(modal) {
-        for (const id of [
-            "profile",
-            "loginForm",
-            "registerForm",
-            "notifyUserForm",
-            "passwordUserForm",
-            "deleteUserForm",
-        ]) {
-            if (id !== modal) {
-                document.getElementById(id)?.classList.add("hidden");
-            }
-        }
+<script src="/public/scripts/account.js" defer></script>
+{% endif %}
 
-        document.querySelector("header .message")?.classList.add("hidden");
-        document.getElementById(modal)?.classList.toggle("hidden");
-    }
-</script>
+{% if message %}
+<div class="message" role="status"><span>{{ message }}</span></div>
 {% endif %}
 
 <script src="/public/scripts/theme.js"></script>

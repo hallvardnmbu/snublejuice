@@ -31,18 +31,34 @@
 </details>
 {% endmacro %}
 
+{% macro account_field(label) %}
+<label>
+    <span class="label">{{ label }}</span>
+    {{ caller() }}
+</label>
+{% endmacro %}
+
+{% macro account_actions(submit, id) %}
+<div>
+    {% if id %}
+    <button type="button" class="close-account">Lukk</button>
+    {% endif %}
+    <button type="submit">{{ submit }}</button>
+</div>
+{% endmacro %}
+
 {% macro login_form(id="", class="") %}
 <form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/login" method="post">
     <div class="card inset">
-        {% call adv_field("Brukernavn") %}
+        {% call account_field("Brukernavn") %}
             <input type="text" name="username" minlength="3" autocomplete="username" required>
         {% endcall %}
 
-        {% call adv_field("Passord") %}
+        {% call account_field("Passord") %}
             <input type="password" name="password" minlength="4" autocomplete="current-password" required>
         {% endcall %}
 
-        <button type="submit">Logg inn</button>
+        {{ account_actions("Logg inn", id) }}
     </div>
 </form>
 {% endmacro %}
@@ -50,19 +66,19 @@
 {% macro password_form(id="", class="") %}
 <form{% if id %} id="{{ id }}"{% endif %} class="account-form{% if class %} {{ class }}{% endif %}" action="/account/password" method="post">
     <div class="card inset">
-        {% call adv_field("Nåværende") %}
+        {% call account_field("Nåværende passord") %}
             <input type="password" name="current_password" minlength="4" maxlength="72" autocomplete="current-password" required>
         {% endcall %}
 
-        {% call adv_field("Nytt") %}
+        {% call account_field("Nytt passord") %}
             <input type="password" name="new_password" minlength="4" maxlength="72" autocomplete="new-password" required>
         {% endcall %}
 
-        {% call adv_field("En gang til!") %}
+        {% call account_field("En gang til!") %}
             <input type="password" name="confirm_password" minlength="4" maxlength="72" autocomplete="new-password" required>
         {% endcall %}
 
-        <button type="submit">Lagre</button>
+        {{ account_actions("Lagre", id) }}
     </div>
 </form>
 {% endmacro %}
@@ -74,12 +90,12 @@
             <span>{{ user.email }}</span>
         {% endcall %}
 
-        {% call adv_field("Månedsvarsel") %}
+        {% call account_field("Månedsvarsel") %}
             <input type="checkbox" name="notify" value="true"
                 {{ 'checked' if user.notify else '' }}>
         {% endcall %}
 
-        <button type="submit">Lagre</button>
+        {{ account_actions("Lagre", id) }}
     </div>
 </form>
 {% endmacro %}
@@ -95,11 +111,11 @@
             <span>{{ user.email }}</span>
         {% endcall %}
 
-        {% call adv_field("Passord") %}
+        {% call account_field("Passord") %}
             <input type="password" name="password" minlength="4" autocomplete="current-password" required>
         {% endcall %}
 
-        <button type="submit">Slett bruker</button>
+        {{ account_actions("Slett bruker", id) }}
     </div>
 </form>
 {% endmacro %}

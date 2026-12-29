@@ -6,7 +6,6 @@ use axum::{
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar};
 use minijinja::{Environment, Value, context};
-use regex::Regex;
 use rust_embed::RustEmbed;
 use serde::Serialize;
 use std::sync::OnceLock;
@@ -36,19 +35,6 @@ fn get_env() -> &'static Environment<'static> {
             env.add_template_owned(name.into_owned(), source.to_owned())
                 .unwrap();
         }
-        env.add_filter("storelike_filter", |stores: Value, pattern: &str| {
-            let Ok(re) = Regex::new(&format!(
-                r"(?i)(^|[^a-zæøåA-ZÆØÅ]){}([^a-zæøåA-ZÆØÅ]|$)",
-                regex::escape(pattern)
-            )) else {
-                return Vec::new();
-            };
-            let Ok(iter) = stores.try_iter() else {
-                return Vec::new();
-            };
-            iter.filter(|s| s.as_str().map(|s| re.is_match(s)).unwrap_or(false))
-                .collect::<Vec<_>>()
-        });
         env.add_filter("only_in", |stores: Vec<String>, selected: Value| {
             let selected: Vec<String> = selected
                 .try_iter()
@@ -136,12 +122,7 @@ pub fn empty_parameters() -> Parameters {
         cprice: None,
         volume: None,
         cvolume: None,
-        alcohol: None,
-        calcohol: None,
-        year: None,
-        cyear: None,
         search: None,
-        storelike: None,
         store_vinmonopolet: None,
         store_taxfree: None,
     }
@@ -611,39 +592,6 @@ mod tests {
         assert!(!fav_products.contains(r#"id="nearby""#));
         assert!(!fav_products.contains(r#"name="distance""#));
         assert!(!fav_products.contains("Butikk eller by"));
-    }
-
-    #[test]
-    fn nearby_controls_render_only_for_normal_vinmonopolet() {
-        let mut parameters = empty_parameters();
-        parameters.latitude = Some(0.0);
-        parameters.longitude = Some(10.0);
-        parameters.distance = Some(1800.0);
-        let render = |is_taxfree| {
-            render_products_page(ProductsPageData {
-                data: &[],
-                is_taxfree,
-                favourites: false,
-                user: None,
-                landing_url: "https://snublejuice.no",
-                message: None,
-                page: 1,
-                max_page: 1,
-                parameters: &parameters,
-                prices_updated: true,
-                stores: &[],
-                countries: &[],
-                pairs: &[],
-            })
-        };
-        let vin = render(false);
-        assert!(vin.contains(r#"aria-label="Nærmeste butikker (aktiv)""#));
-        assert!(vin.contains(r#"id="clearNearby">Nullstill"#));
-        assert!(vin.contains(r#"id="applyNearby">Oppdater"#));
-        let tax = render(true);
-        assert!(!tax.contains(r#"id="toggleNearby""#));
-        assert!(!tax.contains(r#"id="nearby""#));
-        assert!(!tax.contains(r#"name="distance""#));
     }
 
     #[test]

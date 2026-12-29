@@ -210,28 +210,35 @@ nav ol {
     justify-content: space-between;
     gap: var(--padding);
 }
-menu div:is(:first-child, :last-child) {
+menu div:is(:first-child, :last-child),
+#filter .joined {
     display: inline-flex;
     align-items: stretch;
-    flex: 0 1 auto;
     flex-wrap: nowrap;
     gap: 0;
     max-width: 100%;
     background: var(--foreground);
     border: var(--border-size) solid var(--border-color);
     border-radius: var(--radius-button);
+}
+menu div:is(:first-child, :last-child) {
+    flex: 0 1 auto;
     overflow: hidden;
 }
 menu div:last-child {
     margin-left: auto;
 }
-menu div:is(:first-child, :last-child) button {
+menu div:is(:first-child, :last-child) button,
+.joined > button,
+#filter .joined > input,
+#filter .joined > .singleselect > summary {
     border: none;
     border-radius: 0;
     border-left: 1px solid var(--border-color);
     background: transparent;
 }
-menu div:is(:first-child, :last-child) button:first-child {
+menu div:is(:first-child, :last-child) button:first-child,
+.joined > button:first-child {
     border-left: none;
 }
 menu div:nth-child(2) {
@@ -292,28 +299,21 @@ form > div:first-of-type > div:has(select),
     min-width: 0;
 }
 
-/* Paired direction/comparison and field controls share a pill and divider. */
+/* Keep overflow visible so the sort options can extend below the group. */
 #filter .joined {
-    --joined-radius: calc(var(--height-button) / 2);
-    display: flex;
-    align-items: stretch;
-    gap: 0;
     min-width: 0;
     height: var(--height-button);
     box-sizing: border-box;
-    background: var(--foreground);
-    border: var(--border-size) solid var(--border-color);
-    border-radius: var(--joined-radius);
 }
 #filter .joined:focus-within {
     border-color: var(--text);
 }
 #filter .joined > button {
+    /* Match the clipped header corners without clipping the sort dropdown. */
+    --inner-radius: calc(var(--radius-button) - var(--border-size));
+    border-radius: var(--inner-radius) 0 0 var(--inner-radius);
     flex: none;
     height: 100%;
-    border: none;
-    border-right: var(--border-size) solid var(--border-color);
-    border-radius: var(--joined-radius) 0 0 var(--joined-radius);
 }
 #filter .joined > :is(input, .singleselect) {
     flex: 1;
@@ -323,8 +323,6 @@ form > div:first-of-type > div:has(select),
 #filter .joined > .singleselect > summary {
     box-sizing: border-box;
     height: 100%;
-    border: none;
-    border-radius: 0 var(--joined-radius) var(--joined-radius) 0;
 }
 #filter .joined > .singleselect > summary::after {
     top: 50%;
@@ -333,16 +331,10 @@ form > div:first-of-type > div:has(select),
 #toggleAdvanced {
     position: relative;
 }
-#toggleAdvanced > svg,
-#toggleNearby > svg {
-    transform: translateY(-2px);
-}
 .filter-badge {
     position: absolute;
-    top: calc(-1 * var(--badge-offset) - 2px);
+    top: calc(-1 * var(--badge-offset));
     right: calc(-1 * var(--badge-offset));
-    min-width: var(--badge-size);
-    height: var(--badge-size);
     padding: 0 var(--badge-offset);
     background: var(--text);
     color: var(--background);
@@ -717,10 +709,8 @@ section button {
 }
 .product .disclaimer {
     position: absolute;
-    top: calc(-1 * var(--badge-offset));
+    top: calc(-1 * var(--badge-offset) - 0.25em);
     right: calc(-1 * var(--badge-offset));
-    min-width: var(--badge-size);
-    height: var(--badge-size);
     padding: 0 var(--badge-offset);
     background: var(--disclaimer);
     color: var(--background);

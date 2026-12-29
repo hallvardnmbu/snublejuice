@@ -1,5 +1,4 @@
 use mongodb::bson::{Bson, Document, doc};
-use regex;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{PRODUCTS_PER_PAGE, User};
@@ -21,12 +20,7 @@ pub struct Parameters {
     pub cprice: Option<bool>,
     pub volume: Option<f64>,
     pub cvolume: Option<bool>,
-    pub alcohol: Option<f64>,
-    pub calcohol: Option<bool>,
-    pub year: Option<i64>,
-    pub cyear: Option<bool>,
     pub search: Option<String>,
-    pub storelike: Option<String>,
     #[serde(rename = "store-vinmonopolet")]
     pub store_vinmonopolet: Option<Vec<String>>,
     #[serde(rename = "store-taxfree")]
@@ -49,12 +43,7 @@ impl Parameters {
             && self.cprice.is_none()
             && self.volume.is_none()
             && self.cvolume.is_none()
-            && self.alcohol.is_none()
-            && self.calcohol.is_none()
-            && self.year.is_none()
-            && self.cyear.is_none()
             && self.search.is_none()
-            && self.storelike.is_none()
             && self.store_vinmonopolet.is_none()
             && self.store_taxfree.is_none()
     }
@@ -111,17 +100,6 @@ impl Parameters {
         // Must have a price.
         filter.insert("price", doc! { "$gt": 0.0 });
 
-        if let Some(storelike) = &self.storelike
-            && !favourites
-            && !taxfree
-        {
-            let pattern = format!(
-                r"(^|[^a-zæøåA-ZÆØÅ]){}([^a-zæøåA-ZÆØÅ]|$)",
-                regex::escape(storelike)
-            );
-            filter.insert("stores", doc! { "$regex": pattern, "$options": "i" });
-        }
-
         if favourites && let Some(user) = user {
             filter.insert("index", doc! { "$in": user.favourites.clone() });
         }
@@ -155,14 +133,14 @@ impl Parameters {
                 filter.insert("index", doc! { "$eq": 0 });
             }
         } else if let Some(store) = self.store_vinmonopolet.as_ref().filter(|s| !s.is_empty()) {
-            if self.storelike.is_none() && !taxfree {
+            if !taxfree {
                 filter.insert("stores", doc! { "$in": store });
             }
         } else if let Some(store) = self.store_taxfree.as_ref().filter(|s| !s.is_empty()) {
             if taxfree {
                 filter.insert("taxfree.stores", doc! { "$in": store });
             }
-        } else if self.storelike.is_none() && !favourites && !taxfree {
+        } else if !favourites && !taxfree {
             filter.insert("orderable", true);
         }
 
@@ -189,33 +167,11 @@ impl Parameters {
             );
         }
 
-        if let Some(limit) = self.alcohol {
-            filter.insert(
-                "alcohol",
-                if self.calcohol == Some(true) {
-                    doc! { "$eq": limit, "$exists": true, "$ne": Bson::Null, "$gt": 0 }
-                } else {
-                    doc! { "$gte": limit, "$exists": true, "$ne": Bson::Null, "$gt": 0 }
-                },
-            );
-        } else {
-            // No alcohol filter; still exclude non-alcoholic.
-            filter.insert(
-                "alcohol",
-                doc! { "$exists": true, "$ne": Bson::Null, "$gt": 0 },
-            );
-        }
-
-        if let Some(limit) = self.year {
-            filter.insert(
-                "year",
-                if self.cyear == Some(true) {
-                    doc! { "$eq": limit }
-                } else {
-                    doc! { "$lte": limit }
-                },
-            );
-        }
+        // Exclude non-alcoholic products.
+        filter.insert(
+            "alcohol",
+            doc! { "$exists": true, "$ne": Bson::Null, "$gt": 0 },
+        );
 
         // Sort field must exist and be non-null (skip if already constrained above).
         let sort_by = self.get_sort_by(subdomain);
@@ -366,12 +322,7 @@ mod tests {
             cprice: None,
             volume: None,
             cvolume: None,
-            alcohol: None,
-            calcohol: None,
-            year: None,
-            cyear: None,
             search: None,
-            storelike: None,
             store_vinmonopolet: None,
             store_taxfree: None,
         }

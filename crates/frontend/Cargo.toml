@@ -15,7 +15,6 @@ axum-embed = "0.1.0"
 minijinja = { version = "2.18.0" }
 rust-embed = "8"
 chrono = { workspace = true }
-regex = { workspace = true }
 serde = { workspace = true }
 tokio = { workspace = true }
 
